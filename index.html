@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaskTracker</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --surface: #151f32;
+      --surface-2: #1e2c44;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --grey: #64748b;
+      --grey-soft: rgba(148, 163, 184, 0.22);
+      --radius: 13px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    .fi { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; }
+
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; padding-bottom: 82px; overflow-x: hidden;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .screen { display: none; padding: 10px 12px; max-width: 680px; margin: 0 auto; }
+    .screen.active { display: block; }
+
+    .loader-wrap {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 75vh; gap: 14px; color: var(--muted); font-size: 14px;
+    }
+    .spinner {
+      width: 34px; height: 34px;
+      border: 3px solid rgba(59, 130, 246, 0.2); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinning { animation: spin 0.75s linear infinite; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 6px 20px rgba(2, 6, 23, 0.28);
+    }
+    .state-icon-circle {
+      width: 58px; height: 58px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 24px; margin-bottom: 12px;
+    }
+    .state-icon-pending { background: var(--amber-soft); color: #fcd34d; border: 1px solid rgba(245,158,11,0.3); }
+    .state-icon-rejected { background: var(--red-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+
+    .title-lg { font-size: 18px; font-weight: 700; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+    .title-center { justify-content: center; }
+    .subtitle { font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.5; }
+
+    .field { margin-bottom: 13px; }
+    .field label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.35px;
+    }
+    .input, .select, .textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 10px 12px;
+      font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { min-height: 82px; resize: vertical; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border: none; border-radius: 10px; padding: 10px 14px;
+      font-size: 13.5px; font-weight: 600; font-family: inherit; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-danger { background: var(--red-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+    .btn-outline { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .phone-verified-box {
+      display: none; align-items: center; justify-content: space-between;
+      background: var(--green-soft); border: 1px solid rgba(16,185,129,0.35);
+      color: #6ee7b7; padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    }
+
+    /* Ixcham yuqori panel */
+    .app-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 8px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 11px; padding: 6px 10px; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .app-header.has-pending {
+      border-color: rgba(239, 68, 68, 0.55);
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.2);
+    }
+    .user-meta { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .user-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 600; color: #93c5fd; background: var(--accent-soft);
+      padding: 2px 7px; border-radius: 99px; flex-shrink: 0;
+    }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .pending-alert-btn {
+      display: none; align-items: center; gap: 5px;
+      background: var(--red-soft); border: 1px solid rgba(239, 68, 68, 0.6);
+      color: #fecaca; padding: 4px 9px; border-radius: 99px;
+      font-size: 11.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+      animation: pulseRed 1.8s infinite;
+    }
+    .pending-alert-btn .pending-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--red); flex-shrink: 0;
+    }
+    .pending-alert-btn:active { transform: scale(0.95); }
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+    }
+    .icon-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      width: 30px; height: 30px; border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 14px; flex-shrink: 0;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* Yuqori menyular */
+    .tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding: 1px 1px 4px;
+      margin-bottom: 8px; scrollbar-width: none; scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex-shrink: 0; background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); padding: 6px 10px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .tab-btn .fi { font-size: 13px; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 3px 10px rgba(59,130,246,0.28); }
+    .badge { background: rgba(255,255,255,0.16); padding: 1px 6px; border-radius: 99px; font-size: 10.5px; font-weight: 700; }
+    .badge-alert { background: var(--red); color: #fff; }
+
+    /* Filtrlar: chapda ixcham/kengayadigan qidiruv + o'ngda xodimlar saralashi */
+    .filters-box { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+    .filter-toolbar { display: flex; align-items: center; gap: 7px; width: 100%; }
+    .search-wrap {
+      position: relative; flex: 0 0 112px; min-width: 96px;
+      transition: flex-basis 0.22s ease, flex-grow 0.22s ease;
+    }
+    .filter-toolbar.search-expanded .search-wrap,
+    .filter-toolbar.no-pos-filter .search-wrap { flex: 1 1 100%; }
+    .pos-filter-wrap {
+      flex: 1 1 auto; min-width: 0;
+      transition: flex-basis 0.22s ease, flex-grow 0.22s ease;
+    }
+    .filter-toolbar.search-expanded .pos-filter-wrap { flex: 0 0 108px; }
+    .filter-toolbar.no-pos-filter .pos-filter-wrap { display: none; }
+    .search-icon {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); font-size: 12.5px; pointer-events: none;
+    }
+    .search-wrap .input {
+      padding: 6px 26px 6px 28px; font-size: 12.5px; border-radius: 9px;
+      background: var(--surface); line-height: 1.35; height: 34px;
+    }
+    .search-clear {
+      position: absolute; right: 3px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--muted); font-size: 15px; cursor: pointer;
+      display: none; width: 22px; height: 22px; align-items: center; justify-content: center;
+    }
+    .pos-filter-wrap .select {
+      padding: 6px 9px; font-size: 12.5px; border-radius: 9px;
+      background: var(--surface); height: 34px;
+    }
+
+    .filter-row {
+      display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+      padding-bottom: 2px; scroll-behavior: smooth;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0; background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); padding: 5px 9px; border-radius: 99px;
+      font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .chip-count {
+      font-size: 10px; font-weight: 700; background: rgba(148,163,184,0.16);
+      color: var(--muted); padding: 1px 5px; border-radius: 99px;
+      min-width: 16px; text-align: center; line-height: 1.35;
+    }
+    .chip.active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
+    .chip.active .chip-count { background: rgba(59,130,246,0.3); color: #dbeafe; }
+    .chip.prio-active { background: var(--red-soft); border-color: var(--red); color: #fca5a5; }
+    .chip.prio-active .chip-count { background: rgba(239,68,68,0.3); color: #fee2e2; }
+
+    /* Vazifa kartochkalari */
+    .task-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: var(--radius);
+      padding: 12px 13px; margin-bottom: 9px;
+    }
+    .task-card.is-priority { border-left-color: var(--red); }
+    .task-card.is-inprogress { border-left-color: var(--amber); }
+    .task-card.is-waiting-confirm { border-left-color: var(--grey); }
+    .task-card.is-pending-confirm {
+      border-color: rgba(239, 68, 68, 0.55);
+      border-left: 3px solid var(--red);
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.16);
+    }
+    .task-card.is-done { border-left-color: var(--green); opacity: 0.86; }
+    .task-card.is-cancelled { border-left-color: var(--red); opacity: 0.78; }
+
+    .task-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; flex-wrap: wrap; }
+    .tag-group { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .task-top-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 7px; }
+    .tag-prio { background: var(--red-soft); color: #fca5a5; }
+    .tag-normal { background: rgba(148,163,184,0.14); color: var(--muted); }
+    .tag-st-yangi { background: var(--accent-soft); color: #93c5fd; }
+    .tag-st-jarayonda { background: var(--amber-soft); color: #fcd34d; }
+    .tag-st-pending { background: var(--grey-soft); color: #cbd5e1; }
+    .tag-st-confirm { background: var(--red-soft); color: #fca5a5; }
+    .tag-st-bajarildi { background: var(--green-soft); color: #6ee7b7; }
+    .tag-st-cancelled { background: var(--red-soft); color: #fca5a5; }
+
+    .edit-pill-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--surface-2); border: 1px solid var(--border); color: #cbd5e1;
+      padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+    }
+    .edit-pill-btn:active { transform: scale(0.96); }
+    .edit-time-left { color: var(--muted); font-weight: 500; font-size: 10px; }
+
+    .archive-pill-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--amber-soft); border: 1px solid rgba(245, 158, 11, 0.45); color: #fcd34d;
+      padding: 3px 9px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+    }
+    .archive-pill-btn:active { transform: scale(0.96); }
+
+    .cancel-pill-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--red-soft); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5;
+      padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+    }
+    .cancel-pill-btn:active { transform: scale(0.96); }
+
+    .task-text { font-size: 14px; font-weight: 600; line-height: 1.42; margin-bottom: 9px; word-break: break-word; }
+    .task-card.is-done .task-text,
+    .task-card.is-cancelled .task-text { text-decoration: line-through; color: var(--muted); }
+
+    .task-meta { display: flex; flex-wrap: wrap; gap: 6px 13px; font-size: 12px; color: var(--muted); margin-bottom: 9px; }
+    .meta-item { display: inline-flex; align-items: center; gap: 5px; }
+    .meta-item .fi { font-size: 12px; color: #64748b; }
+    .meta-item strong { color: #e2e8f0; font-weight: 600; }
+
+    .status-switch {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .st-btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 6px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .st-btn.active-yangi { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
+    .st-btn.active-jarayonda { background: var(--amber-soft); border-color: var(--amber); color: #fcd34d; }
+    .st-btn.active-bajarildi { background: var(--green-soft); border-color: var(--green); color: #6ee7b7; }
+    .st-btn.active-pending {
+      background: var(--grey-soft); border-color: rgba(148, 163, 184, 0.48); color: #cbd5e1;
+    }
+    .st-btn.pending-locked {
+      background: var(--grey-soft); border-color: rgba(148, 163, 184, 0.35); color: #94a3b8;
+      cursor: default; opacity: 0.85;
+    }
+
+    /* Yuboruvchiga qizil tasdiqlash so'rovi bloki */
+    .confirm-req-box {
+      margin-top: 8px; padding: 9px 10px; border-radius: 10px;
+      background: var(--red-soft); border: 1px solid rgba(239, 68, 68, 0.45);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .confirm-req-text {
+      display: flex; align-items: flex-start; gap: 7px;
+      font-size: 12.5px; font-weight: 600; color: #fecaca; line-height: 1.4;
+    }
+    .confirm-req-text .fi { font-size: 14px; color: var(--red); margin-top: 1px; flex-shrink: 0; }
+
+    /* Foydalanuvchilar (Admin) */
+    .section-title {
+      display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
+      color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin: 12px 0 7px;
+    }
+    .user-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 13px; margin-bottom: 9px; }
+    .user-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .user-card-fio { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .user-card-sub { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .user-sub-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .approve-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .btn-row { display: flex; gap: 8px; }
+    .btn-row > * { flex: 1; }
+
+    .empty-state {
+      text-align: center; padding: 32px 16px; color: var(--muted); font-size: 13px;
+      background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .empty-state .fi { font-size: 24px; color: #475569; }
+
+    .fab {
+      position: fixed; right: 14px; bottom: 16px;
+      background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff;
+      border: none; border-radius: 99px; padding: 11px 16px;
+      font-size: 13.5px; font-weight: 700; font-family: inherit;
+      box-shadow: 0 8px 24px rgba(37,99,235,0.45); cursor: pointer;
+      display: none; align-items: center; gap: 7px; z-index: 40;
+    }
+    .fab:active { transform: scale(0.96); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2,6,23,0.78); backdrop-filter: blur(3px);
+      display: none; align-items: flex-end; justify-content: center; z-index: 80; padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px 15px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
+    .modal-title { font-size: 16px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px;
+    }
+    .switch { position: relative; width: 42px; height: 23px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: #475569; border-radius: 99px; cursor: pointer; transition: 0.2s; }
+    .slider::before {
+      content: ''; position: absolute; width: 17px; height: 17px; left: 3px; top: 3px;
+      background: #fff; border-radius: 50%; transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--red); }
+    .switch input:checked + .slider::before { transform: translateX(19px); }
+
+    .toast {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%) translateY(-20px);
+      background: #0f172a; border: 1px solid var(--border); color: var(--text);
+      padding: 9px 15px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: 0.25s; z-index: 120;
+      max-width: 90vw; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #mainContent { min-height: 55vh; touch-action: pan-y; }
+
+    /* Oq tema (Light Theme) */
+    body.theme-light {
+      color-scheme: light;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.11);
+      --grey: #64748b;
+      --grey-soft: rgba(100, 116, 139, 0.16);
+    }
+    body.theme-light .card,
+    body.theme-light .task-card,
+    body.theme-light .user-card,
+    body.theme-light .app-header { box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
+    body.theme-light .tab-btn:not(.active) .badge:not(.badge-alert) { background: rgba(15, 23, 42, 0.08); color: #475569; }
+    body.theme-light .chip-count { background: rgba(15, 23, 42, 0.08); color: #475569; }
+    body.theme-light .state-icon-pending,
+    body.theme-light .tag-st-jarayonda,
+    body.theme-light .archive-pill-btn,
+    body.theme-light .st-btn.active-jarayonda { color: #b45309; }
+    body.theme-light .state-icon-rejected,
+    body.theme-light .btn-danger,
+    body.theme-light .pending-alert-btn,
+    body.theme-light .chip.prio-active,
+    body.theme-light .tag-prio,
+    body.theme-light .tag-st-confirm,
+    body.theme-light .tag-st-cancelled,
+    body.theme-light .cancel-pill-btn,
+    body.theme-light .confirm-req-text { color: #b91c1c; }
+    body.theme-light .chip.prio-active .chip-count { background: rgba(220, 38, 38, 0.16); color: #991b1b; }
+    body.theme-light .phone-verified-box,
+    body.theme-light .tag-st-bajarildi,
+    body.theme-light .st-btn.active-bajarildi { color: #047857; }
+    body.theme-light .user-role-pill,
+    body.theme-light .chip.active,
+    body.theme-light .tag-st-yangi,
+    body.theme-light .st-btn.active-yangi { color: #1d4ed8; }
+    body.theme-light .chip.active .chip-count { background: rgba(37, 99, 235, 0.16); color: #1e40af; }
+    body.theme-light .tag-st-pending,
+    body.theme-light .st-btn.active-pending { color: #334155; border-color: rgba(100, 116, 139, 0.45); }
+    body.theme-light .st-btn.pending-locked { color: #64748b; border-color: rgba(100, 116, 139, 0.3); }
+    body.theme-light .edit-pill-btn { color: #334155; }
+    body.theme-light .meta-item strong { color: #0f172a; }
+    body.theme-light .empty-state .fi { color: #94a3b8; }
+    body.theme-light .modal-backdrop { background: rgba(15, 23, 42, 0.45); }
+    body.theme-light .toast { background: #1e293b; color: #f8fafc; }
+    body.theme-light #phoneHelpNote { color: #b45309 !important; }
+    body.theme-light .user-sub-row strong { color: #1d4ed8 !important; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- 1. LOADING -->
+  <div id="screen-loading" class="screen active">
+    <div class="loader-wrap">
+      <div class="spinner"></div>
+      <div>Ma’lumotlar yuklanmoqda...</div>
+    </div>
+  </div>
+
+  <!-- 2. REGISTRATION -->
+  <div id="screen-register" class="screen">
+    <div class="card" style="margin-top:16px;">
+      <h1 class="title-lg"><i class="fi fi-rr-user-add" style="color:var(--accent);"></i> Ro‘yxatdan o‘tish</h1>
+      <p class="subtitle">Tizimdan foydalanish uchun to‘liq ism-sharifingizni kiriting va Telegram telefon raqamingizni yuboring.</p>
+      <div class="field">
+        <label for="regFio"><i class="fi fi-rr-user"></i> To‘liq ism-sharifingiz (F.I.Sh)</label>
+        <input id="regFio" type="text" class="input" placeholder="Masalan: Aliyev Sardor Karimovich" autocomplete="name" />
+      </div>
+      <div class="field">
+        <label><i class="fi fi-rr-phone-call"></i> Telefon raqamingiz</label>
+        <button id="btnSharePhone" type="button" class="btn btn-outline btn-block" onclick="requestUserPhone()">
+          <i class="fi fi-rr-phone-call"></i> Raqamni yuborish
+        </button>
+        <div id="phoneVerifiedBox" class="phone-verified-box">
+          <span id="phoneVerifiedText">+998...</span>
+          <span style="display:inline-flex; align-items:center; gap:5px;"><i class="fi fi-rr-check"></i> Tasdiqlandi</span>
+        </div>
+        <div id="phoneHelpNote" style="display:none; margin-top:8px; font-size:12px; color:#fcd34d; line-height:1.45;"></div>
+      </div>
+      <button id="btnRegSubmit" type="button" class="btn btn-primary btn-block" onclick="submitRegistration()" disabled>
+        <i class="fi fi-rr-check"></i> Ro‘yxatdan o‘tish
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. PENDING -->
+  <div id="screen-pending" class="screen">
+    <div class="card" style="margin-top:24px; text-align:center;">
+      <div class="state-icon-circle state-icon-pending"><i class="fi fi-rr-clock"></i></div>
+      <h2 class="title-lg title-center">Tasdiqlash kutilmoqda</h2>
+      <p class="subtitle" id="pendingDesc">So‘rovingiz Adminga yuborildi. Admin tasdiqlashi bilan tizim ochiladi.</p>
+      <button type="button" class="btn btn-outline" onclick="loadAppData(true)">
+        <i class="fi fi-rr-refresh" id="pendingRefreshIcon"></i> Holatni tekshirish
+      </button>
+    </div>
+  </div>
+
+  <!-- 4. REJECTED -->
+  <div id="screen-rejected" class="screen">
+    <div class="card" style="margin-top:24px; text-align:center;">
+      <div class="state-icon-circle state-icon-rejected"><i class="fi fi-rr-cross-small"></i></div>
+      <h2 class="title-lg title-center">So‘rov rad etilgan</h2>
+      <p class="subtitle">Ma’lumotlaringizni tekshirib, qaytadan ro‘yxatdan o‘tish so‘rovini yuborishingiz mumkin.</p>
+      <button type="button" class="btn btn-primary" onclick="showScreen('screen-register')">
+        <i class="fi fi-rr-user-add"></i> Qayta ro‘yxatdan o‘tish
+      </button>
+    </div>
+  </div>
+
+  <!-- 5. MAIN APP -->
+  <div id="screen-main" class="screen">
+    <div class="app-header" id="appHeader">
+      <div class="user-meta">
+        <div class="user-name" id="hdrName">Foydalanuvchi</div>
+        <div class="user-role-pill" id="hdrBadge"><i class="fi fi-rr-user"></i> <span>Xodim</span></div>
+      </div>
+      <div class="header-actions">
+        <button id="hdrConfirmBtn" class="pending-alert-btn" type="button" onclick="openPendingConfirmations()" title="Tasdiqlash kutilayotgan vazifalar">
+          <span class="pending-dot"></span>
+          <i class="fi fi-rr-check-circle"></i>
+          <span id="hdrConfirmText">0</span>
+        </button>
+        <button id="hdrPendingBtn" class="pending-alert-btn" type="button" onclick="switchTab('users')" title="Yangi foydalanuvchi so‘rovlari">
+          <span class="pending-dot"></span>
+          <i class="fi fi-rr-user-add"></i>
+          <span id="hdrPendingText">0</span>
+        </button>
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Mavzuni almashtirish" onclick="toggleTheme()">
+          <i id="themeIcon" class="fi fi-rr-sun"></i>
+        </button>
+        <button id="refreshBtn" class="icon-btn" title="Yangilash" onclick="loadAppData(true)">
+          <i id="refreshIcon" class="fi fi-rr-refresh"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="tabs" id="topTabs"></div>
+
+    <div id="filtersBox" class="filters-box">
+      <div class="filter-toolbar" id="filterToolbar">
+        <div id="searchWrap" class="search-wrap">
+          <i class="fi fi-rr-search search-icon"></i>
+          <input id="searchInput" type="text" class="input" placeholder="Qidirish..." onfocus="setSearchExpanded(true)" onblur="onSearchBlur()" oninput="onSearchInput()" />
+          <button id="searchClearBtn" class="search-clear" type="button" onmousedown="event.preventDefault()" onclick="clearSearch()">
+            <i class="fi fi-rr-cross-small"></i>
+          </button>
+        </div>
+        <div id="positionFilterWrap" class="pos-filter-wrap">
+          <select id="positionFilter" class="select" onchange="onPositionFilterChange()">
+            <option value="">Barcha xodimlar</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-row" id="statusFilterRow">
+        <button class="chip active" data-st="" onclick="setStatusFilter('', this)">Barchasi <span id="cnt-all" class="chip-count">0</span></button>
+        <button class="chip" data-st="Yangi" onclick="setStatusFilter('Yangi', this)">Yangi <span id="cnt-yangi" class="chip-count">0</span></button>
+        <button class="chip" data-st="Jarayonda" onclick="setStatusFilter('Jarayonda', this)">Jarayonda <span id="cnt-jarayonda" class="chip-count">0</span></button>
+        <button class="chip" data-st="Bajarildi" onclick="setStatusFilter('Bajarildi', this)">Bajarildi <span id="cnt-bajarildi" class="chip-count">0</span></button>
+        <button id="prioFilterChip" class="chip" onclick="togglePrioFilter(this)"><i class="fi fi-rr-flame"></i> Muhim <span id="cnt-muhim" class="chip-count">0</span></button>
+      </div>
+    </div>
+
+    <div id="mainContent"></div>
+  </div>
+
+  <button id="fabAddTask" class="fab" type="button" onclick="openTaskModal()">
+    <i class="fi fi-rr-plus"></i> Yangi vazifa
+  </button>
+
+  <!-- MODAL: YANGI VAZIFA / TAHRIRLASH -->
+  <div id="taskModal" class="modal-backdrop" onclick="if(event.target===this) closeTaskModal()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title" id="taskModalTitle"><i class="fi fi-rr-plus" style="color:var(--accent);"></i> Yangi vazifa qo‘shish</h3>
+        <button class="icon-btn" type="button" onclick="closeTaskModal()"><i class="fi fi-rr-cross-small"></i></button>
+      </div>
+
+      <div class="field">
+        <label for="mPosition"><i class="fi fi-rr-user"></i> Ijrochi</label>
+        <select id="mPosition" class="select"></select>
+      </div>
+
+      <div class="field" id="mManualPosWrap" style="display:none;">
+        <label for="mManualPos"><i class="fi fi-rr-edit"></i> Yoki yangi ijrochi ismi (ixtiyoriy)</label>
+        <input id="mManualPos" type="text" class="input" placeholder="Ro‘yxatda bo‘lmasa yozing..." />
+      </div>
+
+      <div class="field">
+        <label for="mTask"><i class="fi fi-rr-list-check"></i> Vazifa matni</label>
+        <textarea id="mTask" class="textarea" placeholder="Nima qilinishi kerakligini yozing..."></textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="mStart"><i class="fi fi-rr-calendar"></i> Boshlash sanasi</label>
+          <input id="mStart" type="date" class="input" />
+        </div>
+        <div class="field">
+          <label for="mDeadline"><i class="fi fi-rr-calendar"></i> Tugatish muddati</label>
+          <input id="mDeadline" type="date" class="input" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="mHours"><i class="fi fi-rr-clock"></i> Soat (ixtiyoriy)</label>
+          <input id="mHours" type="number" step="0.5" min="0" class="input" placeholder="Masalan: 2" />
+        </div>
+        <div class="field">
+          <label><i class="fi fi-rr-flame"></i> Muhimlik</label>
+          <div class="toggle-row">
+            <span id="mPrioLabel" style="font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:5px;">Oddiy</span>
+            <label class="switch">
+              <input id="mPriority" type="checkbox" onchange="updateModalPrioLabel(this.checked)" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnSaveTask" type="button" class="btn btn-primary btn-block" onclick="submitTaskModal()">
+        <i class="fi fi-rr-paper-plane"></i> Saqlash va yuborish
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM -->
+  <div id="confirmModal" class="modal-backdrop" onclick="if(event.target===this) closeConfirm()">
+    <div class="modal-sheet">
+      <h3 class="modal-title" id="confirmTitle" style="margin-bottom:8px;"><i class="fi fi-rr-exclamation" style="color:var(--red);"></i> Tasdiqlang</h3>
+      <p id="confirmText" class="subtitle" style="margin-bottom:16px;"></p>
+      <div class="btn-row">
+        <button id="confirmCancelBtn" class="btn btn-outline" type="button" onclick="closeConfirm()">Yo‘q</button>
+        <button id="confirmOkBtn" class="btn btn-danger" type="button"><i class="fi fi-rr-ban"></i> Ha</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // YANGI bot uchun Apps Script Web App (.../exec) havolangizni shu yerga qo'ying:
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyrhMl1hvNyeoNozznFlUAOxUHcLXoG5jvA4BOvNHI495_FX3AZ8qk22r5iPCdVZ6Ip/exec';
+
+    const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+    const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+    const THEME_STORAGE_KEY = 'tt_plan_theme_v1';
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    function applyTheme(theme) {
+      const isLight = theme === 'light';
+      document.body.classList.toggle('theme-light', isLight);
+      const icon = document.getElementById('themeIcon');
+      if (icon) icon.className = isLight ? 'fi fi-rr-moon' : 'fi fi-rr-sun';
+      if (tg) {
+        try {
+          if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor(isLight ? '#f1f5f9' : '#0b1220');
+          if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor(isLight ? '#f1f5f9' : '#0b1220');
+        } catch (e) {}
+      }
+    }
+
+    function initTheme() {
+      let saved = '';
+      try { saved = localStorage.getItem(THEME_STORAGE_KEY) || ''; } catch (e) {}
+      if (saved === 'light' || saved === 'dark') {
+        applyTheme(saved);
+      } else {
+        const tgScheme = (tg && tg.colorScheme === 'light') ? 'light' : 'dark';
+        applyTheme(tgScheme);
+      }
+    }
+
+    function toggleTheme() {
+      const next = document.body.classList.contains('theme-light') ? 'dark' : 'light';
+      try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch (e) {}
+      applyTheme(next);
+    }
+
+    initTheme();
+
+    const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
+    const CHAT_ID = tgUser.id ? String(tgUser.id) : (new URLSearchParams(location.search).get('chatId') || '');
+    const USERNAME = tgUser.username || '';
+    const ARCHIVE_STORAGE_KEY = 'tt_plan_archive_map_v1_' + (CHAT_ID || 'default');
+
+    let state = {
+      isAdmin: false, user: null, verifiedPhone: '',
+      planPositions: [], assignablePositions: [], tasks: [],
+      pendingUsers: [], approvedUsers: [], tabsList: [],
+      activeTab: '', statusFilter: '', prioOnly: false, searchQuery: '', posFilter: ''
+    };
+    let currentRenderedTasks = [];
+    let editingTask = null;
+    let confirmCallback = null;
+    let isRefreshing = false;
+
+    const escHtml = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const escAttr = (s) => String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,' ');
+    const normStr = (s) => String(s || '').toLowerCase().trim().replace(/['`ʼʻ‘’ˈ′]/g,"'").replace(/\s+/g,' ');
+
+    function dmyToIso(str) {
+      const m = String(str || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+      return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : '';
+    }
+
+    function parseDMYHMClient(str) {
+      const s = String(str || '').trim();
+      let m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{2})/);
+      if (m) return Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4]) - 5, Number(m[5]), 0);
+      m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+      if (m) return Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]), -5, 0, 0);
+      return 0;
+    }
+
+    function parseCreatedMsClient(t) {
+      if (t && t.createdAtMs && Number(t.createdAtMs) > 0) return Number(t.createdAtMs);
+      return parseDMYHMClient(t && t.createdAt);
+    }
+
+    function parseCompletedMsClient(t) {
+      if (t && t.completedAtMs && Number(t.completedAtMs) > 0) return Number(t.completedAtMs);
+      return parseDMYHMClient(t && t.completedAt);
+    }
+
+    // ==================== MINI APP ARXIV ====================
+    function getArchiveMap() {
+      try { return JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || '{}') || {}; }
+      catch (e) { return {}; }
+    }
+
+    function saveArchiveMap(map) {
+      try { localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+
+    function getTaskArchiveKey(t) {
+      return `${t.rowIndex}||${normStr(t.position)}|${normStr(t.task)}`;
+    }
+
+    function setTaskArchiveState(t, mode) {
+      const map = getArchiveMap();
+      map[getTaskArchiveKey(t)] = mode;
+      saveArchiveMap(map);
+    }
+
+    function clearTaskArchiveState(t) {
+      const map = getArchiveMap();
+      const k = getTaskArchiveKey(t);
+      if (k in map) { delete map[k]; saveArchiveMap(map); }
+    }
+
+    function isTaskArchived(t) {
+      if (!t) return false;
+      if (t.status === 'Bekor qilingan') return true;
+      if (t.status !== 'Bajarildi') return false;
+      if (typeof t.isArchived === 'boolean') return t.isArchived;
+      const map = getArchiveMap();
+      const override = map[getTaskArchiveKey(t)];
+      if (override === 'archived') return true;
+      if (override === 'active') return false;
+      const ms = parseCompletedMsClient(t);
+      return ms > 0 && (Date.now() - ms) >= TWELVE_HOURS_MS;
+    }
+
+    function isTaskSender(t) {
+      if (!t) return false;
+      if (t.senderChatId) return String(t.senderChatId) === CHAT_ID;
+      const myPos = state.user && state.user.position ? normStr(state.user.position) : '';
+      return Boolean(myPos && t.senderName && normStr(t.senderName) === myPos);
+    }
+
+    function canConfirmTask(t) {
+      if (!t || t.status !== 'Tasdiqlashda') return false;
+      if (isTaskSender(t)) return true;
+      return Boolean(state.isAdmin && !t.senderChatId);
+    }
+
+    function needsCompletionApproval(t) {
+      if (!t) return false;
+      if (isTaskSender(t)) return false;
+      if (state.isAdmin) return false;
+      return true;
+    }
+
+    function canEditTask(t) {
+      if (!t || t.status === 'Bajarildi' || t.status === 'Bekor qilingan') return false;
+      if (!isTaskSender(t)) return false;
+      const ms = parseCreatedMsClient(t);
+      if (!ms) return false;
+      const diff = Date.now() - ms;
+      return diff >= 0 && diff <= SIX_HOURS_MS;
+    }
+
+    function canCancelTask(t) {
+      if (!t || t.status === 'Bajarildi' || t.status === 'Bekor qilingan') return false;
+      return isTaskSender(t) || (state.isAdmin && !t.senderChatId);
+    }
+
+    function getEditTimeLeftLabel(t) {
+      const ms = parseCreatedMsClient(t);
+      if (!ms) return '';
+      const totalMin = Math.ceil(Math.max(0, SIX_HOURS_MS - (Date.now() - ms)) / 60000);
+      const h = Math.floor(totalMin / 60), m = totalMin % 60;
+      return h > 0 ? `${h}s ${m}d` : `${m}d`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.innerText = msg; el.classList.add('show');
+      clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function setRefreshSpinning(active) {
+      isRefreshing = active;
+      ['refreshIcon','pendingRefreshIcon'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('spinning', active); });
+      const btn = document.getElementById('refreshBtn'); if (btn) btn.disabled = active;
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(id); if (target) target.classList.add('active');
+      document.getElementById('fabAddTask').style.display = (id === 'screen-main') ? 'inline-flex' : 'none';
+    }
+
+    async function apiGet(params) {
+      const res = await fetch(`${SCRIPT_URL}?${new URLSearchParams(params).toString()}`, { method: 'GET' });
+      return res.json();
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function loadAppData(silent) {
+      if (silent && isRefreshing) return;
+      if (!CHAT_ID) { showScreen('screen-register'); showToast('Telegram ichidan oching.'); return; }
+
+      const startedAt = Date.now();
+      if (silent) setRefreshSpinning(true); else showScreen('screen-loading');
+
+      try {
+        const data = await apiGet({ action: 'INIT_APP', chatId: CHAT_ID });
+        if (!data || !data.ok) throw new Error((data && data.error) || 'Serverdan javob olinmadi');
+
+        state.isAdmin = Boolean(data.isAdmin);
+        state.user = data.user;
+        state.verifiedPhone = data.verifiedPhone || (data.user && data.user.phone) || '';
+        state.planPositions = data.planPositions || [];
+        state.assignablePositions = data.assignablePositions || [];
+        state.tasks = data.tasks || [];
+        state.pendingUsers = data.pendingUsers || [];
+        state.approvedUsers = data.approvedUsers || [];
+
+        if (state.isAdmin || (state.user && state.user.status === 'Tasdiqlangan')) {
+          setupMainApp(!silent); showScreen('screen-main');
+          if (silent) showToast('Yangilandi');
+        } else if (state.user && state.user.status === 'Kutilmoqda') {
+          document.getElementById('pendingDesc').innerText = `${state.user.fio} (+${state.user.phone}) — so‘rovingiz Adminga yuborilgan.`;
+          showScreen('screen-pending');
+        } else if (state.user && state.user.status === 'Rad etilgan') {
+          prefillRegForm(); showScreen('screen-rejected');
+        } else {
+          prefillRegForm(); showScreen('screen-register');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message);
+        if (!silent) showScreen('screen-register');
+      } finally {
+        if (silent) setTimeout(() => setRefreshSpinning(false), Math.max(0, 500 - (Date.now() - startedAt)));
+      }
+    }
+
+    function prefillRegForm() {
+      const fioEl = document.getElementById('regFio');
+      if (!fioEl.value && tgUser.first_name) fioEl.value = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
+      updateRegPhoneUI();
+    }
+
+    function updateRegPhoneUI() {
+      const ok = Boolean(state.verifiedPhone);
+      document.getElementById('btnSharePhone').style.display = ok ? 'none' : 'inline-flex';
+      document.getElementById('phoneVerifiedBox').style.display = ok ? 'flex' : 'none';
+      if (ok) document.getElementById('phoneVerifiedText').innerText = '+' + state.verifiedPhone;
+      document.getElementById('btnRegSubmit').disabled = !ok;
+    }
+
+    function requestUserPhone() {
+      const noteEl = document.getElementById('phoneHelpNote'); noteEl.style.display = 'none';
+      if (tg && typeof tg.requestContact === 'function') {
+        tg.requestContact((sent, event) => {
+          if (!sent) { showToast('Telefon raqam yuborilmadi.'); return; }
+          const p = event && event.responseUnsafe && event.responseUnsafe.contact && event.responseUnsafe.contact.phone_number;
+          if (p) { state.verifiedPhone = String(p).replace(/\D/g, ''); updateRegPhoneUI(); showToast('Raqam qabul qilindi!'); return; }
+          pollVerifiedPhone(0);
+        });
+      } else {
+        apiPost({ action: 'SEND_CONTACT_PROMPT', chatId: CHAT_ID }).catch(() => {});
+        noteEl.innerText = 'Bot chatiga raqam yuborish tugmasi jo‘natildi. Yuborib, shu oynaga qayting.';
+        noteEl.style.display = 'block'; pollVerifiedPhone(0);
+      }
+    }
+
+    async function pollVerifiedPhone(attempt) {
+      if (attempt === 0) showToast('Raqam tasdiqlanmoqda...');
+      try {
+        const res = await apiGet({ action: 'GET_VERIFIED_PHONE', chatId: CHAT_ID });
+        if (res && res.phone) { state.verifiedPhone = res.phone; updateRegPhoneUI(); showToast('Raqam tasdiqlandi!'); return; }
+      } catch (e) {}
+      if (attempt < 7) setTimeout(() => pollVerifiedPhone(attempt + 1), 1300);
+      else showToast('Raqam hali kelmadi. Qayta urinib ko‘ring.');
+    }
+
+    async function submitRegistration() {
+      const fio = document.getElementById('regFio').value.trim();
+      if (fio.length < 3) { showToast('To‘liq ism-sharifingizni kiriting!'); return; }
+      if (!state.verifiedPhone) { showToast('Avval telefon raqamingizni yuboring!'); return; }
+      const btn = document.getElementById('btnRegSubmit'); btn.disabled = true;
+      btn.innerHTML = '<i class="fi fi-rr-refresh spinning"></i> Yuborilmoqda...';
+      try {
+        const res = await apiPost({ action: 'REGISTER_USER', chatId: CHAT_ID, fio, phone: state.verifiedPhone, username: USERNAME });
+        if (!res.ok) throw new Error(res.error || 'Xatolik');
+        showToast('So‘rov Adminga yuborildi!'); loadAppData(true);
+      } catch (err) { showToast(err.message); }
+      finally { btn.disabled = false; btn.innerHTML = '<i class="fi fi-rr-check"></i> Ro‘yxatdan o‘tish'; }
+    }
+
+    function getAllActiveTasks() {
+      return state.tasks.filter(t => !isTaskArchived(t));
+    }
+
+    function getMineTasks() {
+      const myPos = state.user && state.user.position ? normStr(state.user.position) : '';
+      return myPos ? state.tasks.filter(t => !isTaskArchived(t) && normStr(t.position) === myPos) : [];
+    }
+
+    function getSentTasks() {
+      const myPos = state.user && state.user.position ? normStr(state.user.position) : '';
+      return state.tasks.filter(t =>
+        !isTaskArchived(t) && (
+          (isTaskSender(t) && (state.isAdmin || !myPos || normStr(t.position) !== myPos)) ||
+          (state.isAdmin && !t.senderChatId && t.status === 'Tasdiqlashda')
+        )
+      );
+    }
+
+    function getPendingConfirmTasks() {
+      return state.tasks.filter(t => !isTaskArchived(t) && canConfirmTask(t));
+    }
+
+    function getArchivedTasks() {
+      return state.tasks.filter(t => isTaskArchived(t));
+    }
+
+    function updateHeaderAlerts() {
+      const pendUserCount = state.isAdmin ? state.pendingUsers.length : 0;
+      const pendConfirmCount = getPendingConfirmTasks().length;
+      const appHeaderEl = document.getElementById('appHeader');
+      const hdrPendingBtn = document.getElementById('hdrPendingBtn');
+      const hdrConfirmBtn = document.getElementById('hdrConfirmBtn');
+
+      if (appHeaderEl) appHeaderEl.classList.toggle('has-pending', pendUserCount > 0 || pendConfirmCount > 0);
+      if (hdrPendingBtn) {
+        hdrPendingBtn.style.display = pendUserCount > 0 ? 'inline-flex' : 'none';
+        document.getElementById('hdrPendingText').innerText = `${pendUserCount} so‘rov`;
+      }
+      if (hdrConfirmBtn) {
+        hdrConfirmBtn.style.display = pendConfirmCount > 0 ? 'inline-flex' : 'none';
+        document.getElementById('hdrConfirmText').innerText = `${pendConfirmCount} tasdiqlash`;
+      }
+    }
+
+    function openPendingConfirmations() {
+      state.statusFilter = '';
+      state.prioOnly = false;
+      document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => c.classList.toggle('active', c.getAttribute('data-st') === ''));
+      const prioChip = document.getElementById('prioFilterChip');
+      if (prioChip) prioChip.classList.remove('prio-active');
+      const targetTab = (state.isAdmin && !getSentTasks().some(canConfirmTask)) ? 'all' : 'sent';
+      switchTab(targetTab);
+    }
+
+    function buildTabsList() {
+      const sentTasks = getSentTasks();
+      const pendingConfirmCount = sentTasks.filter(t => canConfirmTask(t)).length;
+      const tabs = [];
+
+      if (state.isAdmin) {
+        const allTasks = getAllActiveTasks();
+        const allPendingConfirm = allTasks.filter(t => canConfirmTask(t)).length;
+        tabs.push({ id: 'all', label: 'Barcha vazifalar', icon: 'fi-rr-apps', count: allTasks.length, alert: allPendingConfirm > 0 });
+        tabs.push({ id: 'sent', label: 'Yuborilgan', icon: 'fi-rr-paper-plane', count: sentTasks.length, alert: pendingConfirmCount > 0 });
+        tabs.push({ id: 'users', label: 'Foydalanuvchilar', icon: 'fi-rr-users', count: state.pendingUsers.length || state.approvedUsers.length, alert: state.pendingUsers.length > 0 });
+      } else {
+        tabs.push({ id: 'mine', label: 'Menga kelgan', icon: 'fi-rr-list-check', count: getMineTasks().length });
+        tabs.push({ id: 'sent', label: 'Yuborilgan', icon: 'fi-rr-paper-plane', count: sentTasks.length, alert: pendingConfirmCount > 0 });
+      }
+
+      tabs.push({ id: 'archive', label: 'Arxiv', icon: 'fi-rr-box', count: getArchivedTasks().length });
+      return tabs;
+    }
+
+    function refreshTabCounts() {
+      state.tabsList = buildTabsList();
+      state.tabsList.forEach(t => {
+        const badge = document.querySelector(`#topTabs .tab-btn[data-tab="${t.id}"] .badge`);
+        if (badge) {
+          badge.innerText = t.count;
+          badge.classList.toggle('badge-alert', Boolean(t.alert));
+        }
+      });
+      updateHeaderAlerts();
+    }
+
+    function setupMainApp(instantCenter) {
+      document.getElementById('hdrName').innerText = state.user ? state.user.fio : 'Foydalanuvchi';
+      document.getElementById('hdrBadge').innerHTML = state.isAdmin
+        ? '<i class="fi fi-rr-shield-check"></i><span>Admin</span>'
+        : `<i class="fi fi-rr-user"></i><span>${escHtml((state.user && state.user.position) || 'Xodim')}</span>`;
+
+      updateHeaderAlerts();
+
+      state.tabsList = buildTabsList();
+      if (!state.activeTab || !state.tabsList.some(t => t.id === state.activeTab)) state.activeTab = state.tabsList[0].id;
+
+      const tabsEl = document.getElementById('topTabs');
+      const prevScroll = tabsEl.scrollLeft;
+      tabsEl.innerHTML = state.tabsList.map(t => `
+        <button type="button" class="tab-btn ${state.activeTab === t.id ? 'active' : ''}" data-tab="${t.id}" onclick="switchTab('${t.id}')">
+          <i class="fi ${t.icon}"></i><span>${t.label}</span>
+          <span class="badge ${t.alert ? 'badge-alert' : ''}">${t.count}</span>
+        </button>
+      `).join('');
+      tabsEl.scrollLeft = prevScroll;
+
+      renderCurrentTab();
+      centerActiveTab(!instantCenter);
+    }
+
+    function switchTab(tabId) {
+      if (state.activeTab === tabId) { centerActiveTab(true); return; }
+      state.activeTab = tabId;
+      state.posFilter = '';
+      if (tabId === 'archive' && state.statusFilter) {
+        state.statusFilter = '';
+        document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => c.classList.toggle('active', c.getAttribute('data-st') === ''));
+      }
+      document.querySelectorAll('#topTabs .tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+      renderCurrentTab();
+      centerActiveTab(true);
+    }
+
+    function centerElementInRow(containerEl, itemEl, smooth) {
+      if (!containerEl || !itemEl) return;
+      const target = itemEl.offsetLeft - (containerEl.clientWidth / 2) + (itemEl.offsetWidth / 2);
+      const clamped = Math.max(0, Math.min(target, Math.max(0, containerEl.scrollWidth - containerEl.clientWidth)));
+      containerEl.scrollTo({ left: clamped, behavior: smooth ? 'smooth' : 'auto' });
+    }
+
+    function centerActiveTab(smooth) {
+      requestAnimationFrame(() => {
+        const tabsEl = document.getElementById('topTabs');
+        if (tabsEl) centerElementInRow(tabsEl, tabsEl.querySelector('.tab-btn.active'), smooth);
+      });
+    }
+
+    (function initTabSwipe() {
+      let sx = 0, sy = 0, track = false;
+      const el = document.getElementById('screen-main');
+      el.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1 || document.querySelector('.modal-backdrop.open')) return;
+        if (e.target.closest('.tabs, .filter-row, .filter-toolbar, input, textarea, select')) { track = false; return; }
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; track = true;
+      }, { passive: true });
+      el.addEventListener('touchend', (e) => {
+        if (!track || !e.changedTouches || !e.changedTouches.length) return;
+        track = false;
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4 || state.tabsList.length < 2) return;
+        const idx = state.tabsList.findIndex(t => t.id === state.activeTab);
+        if (dx < 0 && idx < state.tabsList.length - 1) switchTab(state.tabsList[idx + 1].id);
+        else if (dx > 0 && idx > 0) switchTab(state.tabsList[idx - 1].id);
+      }, { passive: true });
+    })();
+
+    function setSearchExpanded(focused) {
+      const tb = document.getElementById('filterToolbar');
+      const inp = document.getElementById('searchInput');
+      if (!tb || !inp) return;
+      const hasVal = Boolean(String(inp.value || '').trim());
+      tb.classList.toggle('search-expanded', focused || hasVal);
+    }
+
+    function onSearchBlur() {
+      setTimeout(() => {
+        const inp = document.getElementById('searchInput');
+        if (!inp) return;
+        if (document.activeElement !== inp) setSearchExpanded(false);
+      }, 120);
+    }
+
+    function onSearchInput() {
+      const inp = document.getElementById('searchInput');
+      const v = inp ? inp.value : '';
+      state.searchQuery = v;
+      document.getElementById('searchClearBtn').style.display = v ? 'inline-flex' : 'none';
+      setSearchExpanded(true);
+      renderCurrentTab();
+    }
+
+    function clearSearch() {
+      const inp = document.getElementById('searchInput');
+      if (inp) { inp.value = ''; inp.blur(); }
+      state.searchQuery = '';
+      document.getElementById('searchClearBtn').style.display = 'none';
+      setSearchExpanded(false);
+      renderCurrentTab();
+    }
+
+    function onPositionFilterChange() {
+      const sel = document.getElementById('positionFilter');
+      state.posFilter = sel ? sel.value : '';
+      renderCurrentTab();
+    }
+
+    function setStatusFilter(st, el) {
+      state.statusFilter = st;
+      document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => c.classList.remove('active'));
+      if (el) { el.classList.add('active'); centerElementInRow(document.getElementById('statusFilterRow'), el, true); }
+      renderCurrentTab();
+    }
+
+    function togglePrioFilter(el) {
+      state.prioOnly = !state.prioOnly;
+      if (state.prioOnly && state.statusFilter) {
+        state.statusFilter = '';
+        document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => c.classList.toggle('active', c.getAttribute('data-st') === ''));
+      }
+      const chip = el || document.getElementById('prioFilterChip');
+      chip.classList.toggle('prio-active', state.prioOnly);
+      centerElementInRow(document.getElementById('statusFilterRow'), chip, true);
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      const isUsersTab = state.activeTab === 'users';
+      const isArchiveTab = state.activeTab === 'archive';
+      const isMineTab = state.activeTab === 'mine';
+      document.getElementById('filtersBox').style.display = isUsersTab ? 'none' : 'flex';
+      if (isUsersTab) { renderUsersTab(); return; }
+
+      const toolbarEl = document.getElementById('filterToolbar');
+      if (toolbarEl) toolbarEl.classList.toggle('no-pos-filter', isMineTab);
+
+      document.querySelectorAll('#statusFilterRow .chip[data-st]').forEach(chip => {
+        const stVal = chip.getAttribute('data-st');
+        if (stVal) chip.style.display = isArchiveTab ? 'none' : 'inline-flex';
+      });
+
+      const tabTasks = state.activeTab === 'all'
+        ? getAllActiveTasks()
+        : (isMineTab ? getMineTasks() : (state.activeTab === 'sent' ? getSentTasks() : getArchivedTasks()));
+
+      const posSel = document.getElementById('positionFilter');
+      if (posSel && !isMineTab) {
+        const namesSet = new Set();
+        tabTasks.forEach(t => { if (t.position) namesSet.add(t.position); });
+        const names = Array.from(namesSet).sort((a, b) => a.localeCompare(b));
+        const prevSel = state.posFilter || '';
+        posSel.innerHTML = '<option value="">Barcha xodimlar</option>' +
+          names.map(p => `<option value="${escHtml(p)}">${escHtml(p)}</option>`).join('');
+        const matched = names.find(n => normStr(n) === normStr(prevSel));
+        if (matched) {
+          posSel.value = matched;
+          state.posFilter = matched;
+        } else {
+          posSel.value = '';
+          state.posFilter = '';
+        }
+      } else {
+        state.posFilter = '';
+      }
+
+      let baseList = tabTasks.slice();
+      if (!isMineTab && state.posFilter) {
+        const selNorm = normStr(state.posFilter);
+        baseList = baseList.filter(t => normStr(t.position) === selNorm);
+      }
+
+      document.getElementById('cnt-all').innerText = baseList.length;
+      document.getElementById('cnt-yangi').innerText = baseList.filter(t => t.status === 'Yangi').length;
+      document.getElementById('cnt-jarayonda').innerText = baseList.filter(t => t.status === 'Jarayonda' || t.status === 'Tasdiqlashda').length;
+      document.getElementById('cnt-bajarildi').innerText = baseList.filter(t => t.status === 'Bajarildi').length;
+      document.getElementById('cnt-muhim').innerText = baseList.filter(t => t.priority).length;
+
+      let list = baseList.slice();
+      if (!isArchiveTab && state.statusFilter) {
+        if (state.statusFilter === 'Jarayonda') {
+          list = list.filter(t => t.status === 'Jarayonda' || t.status === 'Tasdiqlashda');
+        } else {
+          list = list.filter(t => t.status === state.statusFilter);
+        }
+      }
+      if (state.prioOnly) list = list.filter(t => t.priority);
+      const q = normStr(state.searchQuery);
+      if (q) list = list.filter(t => normStr(t.task).includes(q) || normStr(t.position).includes(q));
+
+      if (state.activeTab === 'sent' || state.activeTab === 'all') {
+        list.sort((a, b) => (canConfirmTask(b) ? 1 : 0) - (canConfirmTask(a) ? 1 : 0));
+      }
+
+      currentRenderedTasks = list;
+      const container = document.getElementById('mainContent');
+      if (!list.length) {
+        const emptyText = isArchiveTab ? 'Arxivda hozircha vazifalar yo‘q.' : 'Hozircha bu bo‘limda vazifalar yo‘q.';
+        container.innerHTML = `<div class="empty-state"><i class="fi ${isArchiveTab ? 'fi-rr-box' : 'fi-rr-list-check'}"></i><span>${emptyText}</span></div>`;
+        return;
+      }
+
+      const myPos = state.user && state.user.position ? normStr(state.user.position) : '';
+      container.innerHTML = list.map((t, idx) => {
+        const isPendingConfirm = t.status === 'Tasdiqlashda';
+        const isCancelled = t.status === 'Bekor qilingan';
+        const showConfirmBox = canConfirmTask(t) && state.activeTab !== 'archive';
+        const isWaitingAssignee = isPendingConfirm && !showConfirmBox;
+
+        let stClass = 'tag-st-yangi';
+        let stLabel = escHtml(t.status);
+        if (t.status === 'Bajarildi') {
+          stClass = 'tag-st-bajarildi';
+        } else if (t.status === 'Jarayonda') {
+          stClass = 'tag-st-jarayonda';
+        } else if (isCancelled) {
+          stClass = 'tag-st-cancelled';
+          stLabel = '<i class="fi fi-rr-ban"></i> Bekor qilingan';
+        } else if (showConfirmBox) {
+          stClass = 'tag-st-confirm';
+          stLabel = '<i class="fi fi-rr-bell"></i> Tasdiqlash kutilmoqda';
+        } else if (isWaitingAssignee) {
+          stClass = 'tag-st-pending';
+          stLabel = '<i class="fi fi-rr-clock"></i> Jarayonda (tasdiqlashda)';
+        }
+
+        let cardExtra = '';
+        if (isCancelled) cardExtra = 'is-cancelled';
+        else if (showConfirmBox) cardExtra = 'is-pending-confirm';
+        else if (isWaitingAssignee) cardExtra = 'is-waiting-confirm';
+        else {
+          cardExtra = (t.priority ? 'is-priority ' : '') +
+            (t.status === 'Jarayonda' ? 'is-inprogress ' : '') +
+            (t.status === 'Bajarildi' ? 'is-done' : '');
+        }
+
+        const canChange = !isCancelled && (state.isAdmin || (myPos && normStr(t.position) === myPos)) && !showConfirmBox;
+        const editable = canEditTask(t);
+        const cancellable = canCancelTask(t);
+        const timeLeft = editable ? getEditTimeLeftLabel(t) : '';
+
+        return `
+          <div class="task-card ${cardExtra}">
+            <div class="task-top">
+              <div class="tag-group">
+                ${t.priority ? '<span class="tag tag-prio"><i class="fi fi-rr-flame"></i> Muhim</span>' : '<span class="tag tag-normal"><i class="fi fi-rr-tag"></i> Oddiy</span>'}
+                <span class="tag ${stClass}">${stLabel}</span>
+              </div>
+              <div class="task-top-right">
+                ${state.activeTab !== 'archive' && t.status === 'Bajarildi' ? `<button type="button" class="archive-pill-btn" onclick="archiveTaskByIdx(${idx})"><i class="fi fi-rr-box"></i> Arxivlash</button>` : ''}
+                ${state.activeTab === 'archive' && t.status === 'Bajarildi' ? `<button type="button" class="edit-pill-btn" onclick="unarchiveTaskByIdx(${idx})"><i class="fi fi-rr-undo"></i> Qaytarish</button>` : ''}
+                ${editable && state.activeTab !== 'archive' ? `<button type="button" class="edit-pill-btn" onclick="openEditTaskModal(${idx})"><i class="fi fi-rr-edit"></i> Tahrirlash <span class="edit-time-left">(${timeLeft})</span></button>` : ''}
+                ${cancellable && state.activeTab !== 'archive' ? `<button type="button" class="cancel-pill-btn" onclick="askCancelTask(${idx})"><i class="fi fi-rr-ban"></i> Bekor qilish</button>` : ''}
+                <span style="font-size:11px; color:var(--muted);">#${t.rowIndex}</span>
+              </div>
+            </div>
+            <div class="task-text">${escHtml(t.task)}</div>
+            <div class="task-meta">
+              <span class="meta-item"><i class="fi fi-rr-user"></i> Ijrochi: <strong>${escHtml(t.position || '—')}</strong></span>
+              ${(t.startDate || t.deadline) ? `<span class="meta-item"><i class="fi fi-rr-calendar"></i> <strong>${escHtml(t.startDate || '—')}</strong>${t.deadline ? ' → <strong>' + escHtml(t.deadline) + '</strong>' : ''}</span>` : ''}
+              ${t.hours ? `<span class="meta-item"><i class="fi fi-rr-clock"></i> <strong>${escHtml(t.hours)} soat</strong></span>` : ''}
+              ${t.status === 'Bajarildi' && t.completedAt ? `<span class="meta-item"><i class="fi fi-rr-check-circle"></i> Bajarildi: <strong>${escHtml(t.completedAt)}</strong></span>` : ''}
+            </div>
+            ${showConfirmBox ? `
+              <div class="confirm-req-box">
+                <div class="confirm-req-text">
+                  <i class="fi fi-rr-bell"></i>
+                  <span><strong>${escHtml(t.position)}</strong> vazifani «Bajarildi» deb belgiladi. Tasdiqlaysizmi?</span>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-success btn-sm" onclick="confirmTaskCompletionByIdx(${idx}, 'APPROVE')"><i class="fi fi-rr-check"></i> Tasdiqlash</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="confirmTaskCompletionByIdx(${idx}, 'REJECT')"><i class="fi fi-rr-cross-small"></i> Rad etish</button>
+                </div>
+              </div>
+            ` : ''}
+            ${canChange && state.activeTab !== 'archive' ? `
+              <div class="status-switch">
+                <button type="button" class="st-btn ${t.status === 'Yangi' ? 'active-yangi' : ''}" onclick="changeTaskStatusByIdx(${idx}, 'Yangi')">Yangi</button>
+                <button type="button" class="st-btn ${t.status === 'Jarayonda' ? 'active-jarayonda' : (isWaitingAssignee ? 'active-pending' : '')}" onclick="changeTaskStatusByIdx(${idx}, 'Jarayonda')">Jarayonda</button>
+                ${isWaitingAssignee
+                  ? `<button type="button" class="st-btn pending-locked" disabled><i class="fi fi-rr-clock"></i> Kutilmoqda</button>`
+                  : `<button type="button" class="st-btn ${t.status === 'Bajarildi' ? 'active-bajarildi' : ''}" onclick="changeTaskStatusByIdx(${idx}, 'Bajarildi')"><i class="fi fi-rr-check"></i> Bajarildi</button>`
+                }
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function archiveTaskByIdx(idx) {
+      const t = currentRenderedTasks[idx];
+      if (!t || t.status !== 'Bajarildi') return;
+      t.archived = true;
+      t.isArchived = true;
+      setTaskArchiveState(t, 'archived');
+      refreshTabCounts();
+      renderCurrentTab();
+      showToast('Arxivga o‘tkazildi');
+      apiPost({ action: 'ARCHIVE_TASK', chatId: CHAT_ID, rowIndex: t.rowIndex, position: t.position, task: t.task, archived: true }).catch(() => {});
+    }
+
+    async function unarchiveTaskByIdx(idx) {
+      const t = currentRenderedTasks[idx];
+      if (!t || t.status !== 'Bajarildi') return;
+      t.archived = false;
+      t.isArchived = false;
+      setTaskArchiveState(t, 'active');
+      refreshTabCounts();
+      renderCurrentTab();
+      showToast('Arxivdan chiqarildi');
+      apiPost({ action: 'ARCHIVE_TASK', chatId: CHAT_ID, rowIndex: t.rowIndex, position: t.position, task: t.task, archived: false }).catch(() => {});
+    }
+
+    const statusFlushTimers = {};
+
+    async function changeTaskStatusByIdx(idx, newStatus) {
+      const t = currentRenderedTasks[idx];
+      if (!t || t.status === newStatus || t.status === 'Bekor qilingan') return;
+
+      const prev = t.status;
+      const prevCompleted = t.completedAt;
+      const prevCompletedMs = t.completedAtMs;
+      const optimisticStatus = (newStatus === 'Bajarildi' && needsCompletionApproval(t))
+        ? 'Tasdiqlashda'
+        : newStatus;
+
+      t.status = optimisticStatus;
+      if (optimisticStatus !== 'Bajarildi') {
+        t.completedAt = '';
+        t.completedAtMs = 0;
+        t.archived = false;
+        t.isArchived = false;
+        clearTaskArchiveState(t);
+      }
+      refreshTabCounts();
+      renderCurrentTab();
+
+      try {
+        const res = await apiPost({ action: 'UPDATE_TASK_STATUS', chatId: CHAT_ID, rowIndex: t.rowIndex, position: t.position, task: t.task, status: newStatus });
+        if (!res.ok) throw new Error(res.error || 'Yangilab bo‘lmadi');
+
+        const serverStatus = res.status || optimisticStatus;
+        t.status = serverStatus;
+        if (serverStatus === 'Bajarildi') {
+          t.completedAt = res.completedAt || res.updatedAt || '';
+          t.completedAtMs = res.completedAtMs || Date.now();
+        }
+        refreshTabCounts();
+        renderCurrentTab();
+
+        const timerKey = String(t.rowIndex);
+        clearTimeout(statusFlushTimers[timerKey]);
+        if (serverStatus === 'Jarayonda' || serverStatus === 'Bajarildi' || serverStatus === 'Tasdiqlashda') {
+          statusFlushTimers[timerKey] = setTimeout(() => {
+            delete statusFlushTimers[timerKey];
+            apiPost({ action: 'FLUSH_STATUS_NOTIFY', chatId: CHAT_ID }).catch(() => {});
+          }, 10500);
+        }
+
+        if (serverStatus === 'Tasdiqlashda') {
+          showToast('Yuboruvchiga tasdiqlash so‘rovi jo‘natildi');
+        } else {
+          showToast(`Holat: ${serverStatus}`);
+        }
+      } catch (err) {
+        t.status = prev;
+        t.completedAt = prevCompleted;
+        t.completedAtMs = prevCompletedMs;
+        refreshTabCounts();
+        renderCurrentTab();
+        showToast('Xatolik: ' + err.message);
+      }
+    }
+
+    async function confirmTaskCompletionByIdx(idx, decision) {
+      const t = currentRenderedTasks[idx];
+      if (!t || !canConfirmTask(t)) return;
+
+      const prevStatus = t.status;
+      const prevComp = t.completedAt;
+      const prevCompMs = t.completedAtMs;
+
+      t.status = decision === 'APPROVE' ? 'Bajarildi' : 'Jarayonda';
+      refreshTabCounts();
+      renderCurrentTab();
+
+      try {
+        const res = await apiPost({
+          action: 'CONFIRM_TASK_COMPLETION',
+          chatId: CHAT_ID,
+          rowIndex: t.rowIndex,
+          position: t.position,
+          task: t.task,
+          decision: decision
+        });
+        if (!res.ok) throw new Error(res.error || 'Amal bajarilmadi');
+
+        t.status = res.status || t.status;
+        t.completedAt = res.completedAt || '';
+        t.completedAtMs = res.completedAtMs || 0;
+        refreshTabCounts();
+        renderCurrentTab();
+        showToast(decision === 'APPROVE' ? 'Vazifa tasdiqlandi (Bajarildi)!' : 'Rad etildi (Jarayonda holatiga qaytdi)');
+      } catch (err) {
+        t.status = prevStatus;
+        t.completedAt = prevComp;
+        t.completedAtMs = prevCompMs;
+        refreshTabCounts();
+        renderCurrentTab();
+        showToast('Xatolik: ' + err.message);
+      }
+    }
+
+    function renderUsersTab() {
+      const container = document.getElementById('mainContent');
+      let html = '';
+      if (state.pendingUsers.length > 0) {
+        html += `<div class="section-title"><i class="fi fi-rr-clock" style="color:var(--amber);"></i> Tasdiqlash kutilmoqda (${state.pendingUsers.length})</div>`;
+        const opts = '<option value="">— Plan jadvalidan ism tanlang —</option>' + state.planPositions.map(p => `<option value="${escHtml(p)}">${escHtml(p)}</option>`).join('');
+        html += state.pendingUsers.map((u, idx) => `
+          <div class="user-card" id="pend-${idx}">
+            <div class="user-card-fio"><i class="fi fi-rr-user" style="color:var(--accent);"></i> ${escHtml(u.fio)}</div>
+            <div class="user-card-sub">
+              <div class="user-sub-row"><span><i class="fi fi-rr-phone-call"></i> +${escHtml(u.phone)}</span>${u.username ? `<span>• ${escHtml(u.username)}</span>` : ''}</div>
+              <div class="user-sub-row"><i class="fi fi-rr-calendar"></i> ${escHtml(u.date)}</div>
+            </div>
+            <div class="approve-box">
+              <select id="pendSel-${idx}" class="select">${opts}</select>
+              <input id="pendManual-${idx}" type="text" class="input" placeholder="Yoki ro‘yxatda bo‘lmasa ismni qo‘lda yozing..." />
+              <div class="btn-row">
+                <button type="button" class="btn btn-success btn-sm" onclick="decideUser('${escAttr(u.chatId)}', ${idx}, 'APPROVE')"><i class="fi fi-rr-check"></i> Tasdiqlash</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="decideUser('${escAttr(u.chatId)}', ${idx}, 'REJECT')"><i class="fi fi-rr-cross-small"></i> Rad etish</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      html += `<div class="section-title"><i class="fi fi-rr-users" style="color:var(--accent);"></i> Faol foydalanuvchilar (${state.approvedUsers.length})</div>`;
+      if (!state.approvedUsers.length) {
+        html += '<div class="empty-state" style="padding:18px;"><span>Tasdiqlangan foydalanuvchilar hali yo‘q.</span></div>';
+      } else {
+        html += state.approvedUsers.map(u => `
+          <div class="user-card">
+            <div class="user-card-head">
+              <div>
+                <div class="user-card-fio"><i class="fi fi-rr-user" style="color:var(--green);"></i> ${escHtml(u.fio)}</div>
+                <div class="user-card-sub">
+                  <div class="user-sub-row"><i class="fi fi-rr-briefcase"></i> Jadvaldagi ismi: <strong style="color:#93c5fd;">${escHtml(u.position)}</strong></div>
+                  <div class="user-sub-row"><span><i class="fi fi-rr-phone-call"></i> +${escHtml(u.phone)}</span>${u.username ? `<span>• ${escHtml(u.username)}</span>` : ''}</div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" onclick="askDeleteUser('${escAttr(u.chatId)}', '${escAttr(u.fio)}')"><i class="fi fi-rr-trash"></i> O‘chirish</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      container.innerHTML = html;
+    }
+
+    async function decideUser(targetChatId, idx, decision) {
+      let pos = '';
+      if (decision === 'APPROVE') {
+        pos = document.getElementById('pendManual-' + idx).value.trim() || document.getElementById('pendSel-' + idx).value.trim();
+        if (!pos) { showToast('Ismni tanlang yoki qo‘lda yozing!'); return; }
+      }
+      const card = document.getElementById('pend-' + idx);
+      if (card) { card.style.opacity = '0.45'; card.style.pointerEvents = 'none'; }
+      try {
+        const res = await apiPost({ action: 'USER_DECISION', adminChatId: CHAT_ID, targetChatId, decision, position: pos });
+        if (!res.ok) throw new Error(res.error || 'Amal bajarilmadi');
+        showToast(decision === 'APPROVE' ? 'Tasdiqlandi!' : 'Rad etildi'); loadAppData(true);
+      } catch (err) {
+        if (card) { card.style.opacity = '1'; card.style.pointerEvents = 'auto'; }
+        showToast('Xatolik: ' + err.message);
+      }
+    }
+
+    function askCancelTask(idx) {
+      const t = currentRenderedTasks[idx];
+      if (!t || !canCancelTask(t)) {
+        showToast('Bu vazifani bekor qilib bo‘lmaydi.');
+        return;
+      }
+      document.getElementById('confirmTitle').innerHTML = '<i class="fi fi-rr-ban" style="color:var(--red);"></i> Vazifani bekor qilish';
+      document.getElementById('confirmText').innerText = `«${t.task}» vazifasini bekor qilib, Arxivga o‘tkazishni tasdiqlaysizmi?`;
+      document.getElementById('confirmCancelBtn').innerText = 'Yo‘q';
+      document.getElementById('confirmOkBtn').innerHTML = '<i class="fi fi-rr-ban"></i> Ha';
+
+      confirmCallback = async () => {
+        closeConfirm();
+        showToast('Bekor qilinmoqda...');
+        try {
+          const res = await apiPost({
+            action: 'CANCEL_TASK',
+            chatId: CHAT_ID,
+            rowIndex: t.rowIndex,
+            position: t.position,
+            task: t.task
+          });
+          if (!res.ok) throw new Error(res.error || 'Bekor qilib bo‘lmadi');
+          t.status = 'Bekor qilingan';
+          t.archived = true;
+          t.isArchived = true;
+          t.completedAt = '';
+          t.completedAtMs = 0;
+          refreshTabCounts();
+          renderCurrentTab();
+          showToast('Vazifa bekor qilindi va Arxivga o‘tkazildi');
+        } catch (err) {
+          showToast('Xatolik: ' + err.message);
+        }
+      };
+      document.getElementById('confirmOkBtn').onclick = () => confirmCallback && confirmCallback();
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function askDeleteUser(targetChatId, fio) {
+      document.getElementById('confirmTitle').innerHTML = '<i class="fi fi-rr-exclamation" style="color:var(--red);"></i> Tasdiqlang';
+      document.getElementById('confirmText').innerText = `«${fio}» foydalanuvchisini tizimdan o‘chirib yuborishni tasdiqlaysizmi?`;
+      document.getElementById('confirmCancelBtn').innerText = 'Yo‘q';
+      document.getElementById('confirmOkBtn').innerHTML = '<i class="fi fi-rr-trash"></i> Ha';
+
+      confirmCallback = async () => {
+        closeConfirm();
+        try {
+          const res = await apiPost({ action: 'DELETE_USER', adminChatId: CHAT_ID, targetChatId });
+          if (!res.ok) throw new Error(res.error || 'O‘chirib bo‘lmadi');
+          showToast('Foydalanuvchi o‘chirildi'); loadAppData(true);
+        } catch (err) { showToast('Xatolik: ' + err.message); }
+      };
+      document.getElementById('confirmOkBtn').onclick = () => confirmCallback && confirmCallback();
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirm() { document.getElementById('confirmModal').classList.remove('open'); confirmCallback = null; }
+
+    function updateModalPrioLabel(checked) {
+      document.getElementById('mPrioLabel').innerHTML = checked ? '<i class="fi fi-rr-flame" style="color:var(--red);"></i> Muhim' : 'Oddiy';
+    }
+
+    function fillPositionSelect(selectedPos, requireChoice) {
+      const sel = document.getElementById('mPosition');
+      const myPos = (!state.isAdmin && state.user && state.user.position) ? state.user.position : '';
+      const names = Array.from(new Set([
+        ...state.planPositions,
+        ...state.assignablePositions,
+        ...(myPos ? [myPos] : []),
+        ...(selectedPos ? [selectedPos] : [])
+      ])).filter(Boolean).sort((a, b) => a.localeCompare(b));
+
+      const placeholder = requireChoice
+        ? `<option value="" ${!selectedPos ? 'selected' : ''}>— Ijrochini tanlang —</option>`
+        : '';
+
+      sel.innerHTML = placeholder + names.map(n => `<option value="${escHtml(n)}" ${selectedPos && normStr(n) === normStr(selectedPos) ? 'selected' : ''}>${escHtml(n)}</option>`).join('');
+    }
+
+    function openTaskModal() {
+      editingTask = null;
+      const defaultPos = state.isAdmin ? '' : ((state.user && state.user.position) ? state.user.position : '');
+      fillPositionSelect(defaultPos, state.isAdmin);
+      document.getElementById('taskModalTitle').innerHTML = '<i class="fi fi-rr-plus" style="color:var(--accent);"></i> Yangi vazifa qo‘shish';
+      document.getElementById('btnSaveTask').innerHTML = '<i class="fi fi-rr-paper-plane"></i> Saqlash va yuborish';
+      document.getElementById('mManualPosWrap').style.display = state.isAdmin ? 'block' : 'none';
+      document.getElementById('mManualPos').value = '';
+      document.getElementById('mTask').value = '';
+      document.getElementById('mStart').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('mDeadline').value = '';
+      document.getElementById('mHours').value = '';
+      document.getElementById('mPriority').checked = false;
+      updateModalPrioLabel(false);
+      document.getElementById('taskModal').classList.add('open');
+    }
+
+    function openEditTaskModal(idx) {
+      const t = currentRenderedTasks[idx];
+      if (!t || !canEditTask(t)) { showToast('Tahrirlash muddati (6 soat) tugagan yoki vazifa yopilgan.'); return; }
+      editingTask = { rowIndex: t.rowIndex, origPosition: t.position, origTask: t.task };
+      fillPositionSelect(t.position, false);
+      document.getElementById('taskModalTitle').innerHTML = '<i class="fi fi-rr-edit" style="color:var(--amber);"></i> Vazifani tahrirlash';
+      document.getElementById('btnSaveTask').innerHTML = '<i class="fi fi-rr-check"></i> O‘zgarishlarni saqlash';
+      document.getElementById('mManualPosWrap').style.display = state.isAdmin ? 'block' : 'none';
+      document.getElementById('mManualPos').value = '';
+      document.getElementById('mTask').value = t.task || '';
+      document.getElementById('mStart').value = dmyToIso(t.startDate);
+      document.getElementById('mDeadline').value = dmyToIso(t.deadline);
+      document.getElementById('mHours').value = t.hours || '';
+      document.getElementById('mPriority').checked = Boolean(t.priority);
+      updateModalPrioLabel(Boolean(t.priority));
+      document.getElementById('taskModal').classList.add('open');
+    }
+
+    function closeTaskModal() { editingTask = null; document.getElementById('taskModal').classList.remove('open'); }
+
+    async function submitTaskModal() {
+      const manualPos = state.isAdmin ? document.getElementById('mManualPos').value.trim() : '';
+      const position = manualPos || document.getElementById('mPosition').value.trim();
+      const task = document.getElementById('mTask').value.trim();
+      const startDate = document.getElementById('mStart').value;
+      const deadline = document.getElementById('mDeadline').value;
+      const hours = document.getElementById('mHours').value.trim();
+      const priority = document.getElementById('mPriority').checked;
+
+      if (!position) { showToast('Iltimos, ijrochini tanlang!'); return; }
+      if (!task) { showToast('Vazifa matnini kiriting!'); return; }
+
+      const isEdit = Boolean(editingTask);
+      const btn = document.getElementById('btnSaveTask');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fi fi-rr-refresh spinning"></i> Saqlanmoqda...';
+
+      try {
+        const payload = isEdit
+          ? { action: 'EDIT_TASK', chatId: CHAT_ID, rowIndex: editingTask.rowIndex, origPosition: editingTask.origPosition, origTask: editingTask.origTask, position, task, startDate, deadline, hours, priority }
+          : { action: 'CREATE_TASK', chatId: CHAT_ID, position, task, startDate, deadline, hours, priority };
+        const res = await apiPost(payload);
+        if (!res.ok) throw new Error(res.error || 'Saqlashda xatolik');
+        closeTaskModal();
+        showToast(isEdit ? 'Vazifa yangilandi!' : 'Vazifa qo‘shildi!');
+        loadAppData(true);
+      } catch (err) {
+        showToast('Xatolik: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = isEdit ? '<i class="fi fi-rr-check"></i> O‘zgarishlarni saqlash' : '<i class="fi fi-rr-paper-plane"></i> Saqlash va yuborish';
+      }
+    }
+
+    loadAppData(false);
+  </script>
+</body>
+</html>
