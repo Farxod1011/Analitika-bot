@@ -83,9 +83,10 @@
     .input, .select, .textarea {
       width: 100%; background: var(--bg); border: 1px solid var(--border);
       color: var(--text); border-radius: 10px; padding: 10px 12px;
-      font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s;
+      font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s, color 0.2s;
     }
     .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .input.date-empty { color: var(--muted); opacity: 0.72; }
     .textarea { min-height: 82px; resize: vertical; }
 
     .btn {
@@ -158,7 +159,7 @@
     .tabs::-webkit-scrollbar { display: none; }
     .tab-btn {
       flex-shrink: 0; background: var(--surface); border: 1px solid var(--border);
-      color: var(--muted); padding: 6px 10px; border-radius: 9px;
+      color: var(--muted); padding: 6px 11px; border-radius: 9px;
       font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;
       display: inline-flex; align-items: center; gap: 6px;
     }
@@ -235,7 +236,7 @@
       border-left: 3px solid var(--red);
       box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.16);
     }
-    .task-card.is-done { border-left-color: var(--green); opacity: 0.86; }
+    .task-card.is-done { border-left-color: var(--green); opacity: 0.88; }
     .task-card.is-cancelled { border-left-color: var(--red); opacity: 0.78; }
 
     .task-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; flex-wrap: wrap; }
@@ -294,28 +295,42 @@
       padding: 7px 6px; border-radius: 8px; font-size: 12px; font-weight: 600;
       font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     }
-    .st-btn.active-yangi { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
-    .st-btn.active-jarayonda { background: var(--amber-soft); border-color: var(--amber); color: #fcd34d; }
-    .st-btn.active-bajarildi { background: var(--green-soft); border-color: var(--green); color: #6ee7b7; }
+    .st-btn:disabled { cursor: default; opacity: 0.45; }
+    .st-btn.active-yangi { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; opacity: 1; }
+    .st-btn.active-jarayonda { background: var(--amber-soft); border-color: var(--amber); color: #fcd34d; opacity: 1; }
+    .st-btn.active-bajarildi { background: var(--green-soft); border-color: var(--green); color: #6ee7b7; opacity: 1; }
     .st-btn.active-pending {
-      background: var(--grey-soft); border-color: rgba(148, 163, 184, 0.48); color: #cbd5e1;
+      background: var(--grey-soft); border-color: rgba(148, 163, 184, 0.48); color: #cbd5e1; opacity: 1;
     }
     .st-btn.pending-locked {
       background: var(--grey-soft); border-color: rgba(148, 163, 184, 0.35); color: #94a3b8;
       cursor: default; opacity: 0.85;
     }
 
-    /* Yuboruvchiga qizil tasdiqlash so'rovi bloki */
+    /* Admin tasdiqlash bloki (sana o'zgartirish bilan) */
     .confirm-req-box {
-      margin-top: 8px; padding: 9px 10px; border-radius: 10px;
+      margin-top: 8px; padding: 10px 11px; border-radius: 10px;
       background: var(--red-soft); border: 1px solid rgba(239, 68, 68, 0.45);
-      display: flex; flex-direction: column; gap: 8px;
+      display: flex; flex-direction: column; gap: 9px;
     }
     .confirm-req-text {
       display: flex; align-items: flex-start; gap: 7px;
       font-size: 12.5px; font-weight: 600; color: #fecaca; line-height: 1.4;
     }
     .confirm-req-text .fi { font-size: 14px; color: var(--red); margin-top: 1px; flex-shrink: 0; }
+    .confirm-date-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 9px; padding: 6px 9px;
+    }
+    .confirm-date-row label {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap;
+    }
+    .confirm-date-input {
+      width: auto; min-width: 138px; padding: 5px 8px; font-size: 12.5px;
+      border-radius: 7px; background: var(--surface);
+    }
 
     /* Foydalanuvchilar (Admin) */
     .section-title {
@@ -361,6 +376,12 @@
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
     .modal-title { font-size: 16px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .done-preview-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 13.5px; font-weight: 600; line-height: 1.4;
+      margin-bottom: 13px; word-break: break-word;
+    }
 
     .toggle-row {
       display: flex; align-items: center; justify-content: space-between;
@@ -596,11 +617,11 @@
       <div class="grid-2">
         <div class="field">
           <label for="mStart"><i class="fi fi-rr-calendar"></i> Boshlash sanasi</label>
-          <input id="mStart" type="date" class="input" />
+          <input id="mStart" type="date" class="input date-empty" onchange="syncDateInputVisual(this)" />
         </div>
         <div class="field">
           <label for="mDeadline"><i class="fi fi-rr-calendar"></i> Tugatish muddati</label>
-          <input id="mDeadline" type="date" class="input" />
+          <input id="mDeadline" type="date" class="input date-empty" onchange="syncDateInputVisual(this)" />
         </div>
       </div>
 
@@ -627,6 +648,28 @@
     </div>
   </div>
 
+  <!-- MODAL: BAJARILGAN SANANI TANLASH -->
+  <div id="doneDateModal" class="modal-backdrop" onclick="if(event.target===this) closeDoneDateModal()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title" id="doneModalTitle"><i class="fi fi-rr-check-circle" style="color:var(--green);"></i> Bajarilgan sana</h3>
+        <button class="icon-btn" type="button" onclick="closeDoneDateModal()"><i class="fi fi-rr-cross-small"></i></button>
+      </div>
+      <div id="doneModalTaskText" class="done-preview-box"></div>
+      <div class="field">
+        <label for="doneDateInput"><i class="fi fi-rr-calendar"></i> Bajarilgan sanani tanlang</label>
+        <input id="doneDateInput" type="date" class="input" />
+      </div>
+      <p id="doneModalHint" class="subtitle" style="margin-bottom:14px;"></p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline" onclick="closeDoneDateModal()">Bekor qilish</button>
+        <button id="btnDoneDateSubmit" type="button" class="btn btn-success" onclick="submitDoneDateModal()">
+          <i class="fi fi-rr-check"></i> Tasdiqlash
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CONFIRM -->
   <div id="confirmModal" class="modal-backdrop" onclick="if(event.target===this) closeConfirm()">
     <div class="modal-sheet">
@@ -640,11 +683,10 @@
   </div>
 
   <script>
-    // YANGI bot uchun Apps Script Web App (.../exec) havolangizni shu yerga qo'ying:
+    // Apps Script Web App (.../exec) havolangizni shu yerga qo'ying:
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyrhMl1hvNyeoNozznFlUAOxUHcLXoG5jvA4BOvNHI495_FX3AZ8qk22r5iPCdVZ6Ip/exec';
 
     const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
-    const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
     const THEME_STORAGE_KEY = 'tt_plan_theme_v1';
 
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -685,7 +727,6 @@
     const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
     const CHAT_ID = tgUser.id ? String(tgUser.id) : (new URLSearchParams(location.search).get('chatId') || '');
     const USERNAME = tgUser.username || '';
-    const ARCHIVE_STORAGE_KEY = 'tt_plan_archive_map_v1_' + (CHAT_ID || 'default');
 
     let state = {
       isAdmin: false, user: null, verifiedPhone: '',
@@ -695,6 +736,7 @@
     };
     let currentRenderedTasks = [];
     let editingTask = null;
+    let pendingDoneTaskIdx = -1;
     let confirmCallback = null;
     let isRefreshing = false;
 
@@ -702,9 +744,27 @@
     const escAttr = (s) => String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,' ');
     const normStr = (s) => String(s || '').toLowerCase().trim().replace(/['`ʼʻ‘’ˈ′]/g,"'").replace(/\s+/g,' ');
 
+    function getTodayIso() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function isoToDmy(iso) {
+      const m = String(iso || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      return m ? `${m[3].padStart(2,'0')}.${m[2].padStart(2,'0')}.${m[1]}` : '';
+    }
+
     function dmyToIso(str) {
       const m = String(str || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
       return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : '';
+    }
+
+    function syncDateInputVisual(el) {
+      if (!el) return;
+      el.classList.toggle('date-empty', !String(el.value || '').trim());
     }
 
     function parseDMYHMClient(str) {
@@ -721,48 +781,12 @@
       return parseDMYHMClient(t && t.createdAt);
     }
 
-    function parseCompletedMsClient(t) {
-      if (t && t.completedAtMs && Number(t.completedAtMs) > 0) return Number(t.completedAtMs);
-      return parseDMYHMClient(t && t.completedAt);
-    }
-
-    // ==================== MINI APP ARXIV ====================
-    function getArchiveMap() {
-      try { return JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || '{}') || {}; }
-      catch (e) { return {}; }
-    }
-
-    function saveArchiveMap(map) {
-      try { localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(map)); } catch (e) {}
-    }
-
-    function getTaskArchiveKey(t) {
-      return `${t.rowIndex}||${normStr(t.position)}|${normStr(t.task)}`;
-    }
-
-    function setTaskArchiveState(t, mode) {
-      const map = getArchiveMap();
-      map[getTaskArchiveKey(t)] = mode;
-      saveArchiveMap(map);
-    }
-
-    function clearTaskArchiveState(t) {
-      const map = getArchiveMap();
-      const k = getTaskArchiveKey(t);
-      if (k in map) { delete map[k]; saveArchiveMap(map); }
-    }
-
     function isTaskArchived(t) {
       if (!t) return false;
       if (t.status === 'Bekor qilingan') return true;
       if (t.status !== 'Bajarildi') return false;
       if (typeof t.isArchived === 'boolean') return t.isArchived;
-      const map = getArchiveMap();
-      const override = map[getTaskArchiveKey(t)];
-      if (override === 'archived') return true;
-      if (override === 'active') return false;
-      const ms = parseCompletedMsClient(t);
-      return ms > 0 && (Date.now() - ms) >= TWELVE_HOURS_MS;
+      return Boolean(state.isAdmin);
     }
 
     function isTaskSender(t) {
@@ -773,20 +797,12 @@
     }
 
     function canConfirmTask(t) {
-      if (!t || t.status !== 'Tasdiqlashda') return false;
-      if (isTaskSender(t)) return true;
-      return Boolean(state.isAdmin && !t.senderChatId);
-    }
-
-    function needsCompletionApproval(t) {
-      if (!t) return false;
-      if (isTaskSender(t)) return false;
-      if (state.isAdmin) return false;
-      return true;
+      return Boolean(state.isAdmin && t && t.status === 'Tasdiqlashda');
     }
 
     function canEditTask(t) {
       if (!t || t.status === 'Bajarildi' || t.status === 'Bekor qilingan') return false;
+      if (state.isAdmin) return true;
       if (!isTaskSender(t)) return false;
       const ms = parseCreatedMsClient(t);
       if (!ms) return false;
@@ -796,10 +812,11 @@
 
     function canCancelTask(t) {
       if (!t || t.status === 'Bajarildi' || t.status === 'Bekor qilingan') return false;
-      return isTaskSender(t) || (state.isAdmin && !t.senderChatId);
+      return state.isAdmin || isTaskSender(t);
     }
 
     function getEditTimeLeftLabel(t) {
+      if (state.isAdmin) return '';
       const ms = parseCreatedMsClient(t);
       if (!ms) return '';
       const totalMin = Math.ceil(Math.max(0, SIX_HOURS_MS - (Date.now() - ms)) / 60000);
@@ -930,23 +947,8 @@
       finally { btn.disabled = false; btn.innerHTML = '<i class="fi fi-rr-check"></i> Ro‘yxatdan o‘tish'; }
     }
 
-    function getAllActiveTasks() {
+    function getActiveTasks() {
       return state.tasks.filter(t => !isTaskArchived(t));
-    }
-
-    function getMineTasks() {
-      const myPos = state.user && state.user.position ? normStr(state.user.position) : '';
-      return myPos ? state.tasks.filter(t => !isTaskArchived(t) && normStr(t.position) === myPos) : [];
-    }
-
-    function getSentTasks() {
-      const myPos = state.user && state.user.position ? normStr(state.user.position) : '';
-      return state.tasks.filter(t =>
-        !isTaskArchived(t) && (
-          (isTaskSender(t) && (state.isAdmin || !myPos || normStr(t.position) !== myPos)) ||
-          (state.isAdmin && !t.senderChatId && t.status === 'Tasdiqlashda')
-        )
-      );
     }
 
     function getPendingConfirmTasks() {
@@ -981,27 +983,25 @@
       document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => c.classList.toggle('active', c.getAttribute('data-st') === ''));
       const prioChip = document.getElementById('prioFilterChip');
       if (prioChip) prioChip.classList.remove('prio-active');
-      const targetTab = (state.isAdmin && !getSentTasks().some(canConfirmTask)) ? 'all' : 'sent';
-      switchTab(targetTab);
+      switchTab('tasks');
     }
 
     function buildTabsList() {
-      const sentTasks = getSentTasks();
-      const pendingConfirmCount = sentTasks.filter(t => canConfirmTask(t)).length;
-      const tabs = [];
-
+      const activeTasks = getActiveTasks();
+      const pendingConfirmCount = activeTasks.filter(t => canConfirmTask(t)).length;
+      const tabs = [
+        { id: 'tasks', label: 'Vazifalar', icon: 'fi-rr-list-check', count: activeTasks.length, alert: pendingConfirmCount > 0 },
+        { id: 'archive', label: 'Arxiv', icon: 'fi-rr-box', count: getArchivedTasks().length, alert: false }
+      ];
       if (state.isAdmin) {
-        const allTasks = getAllActiveTasks();
-        const allPendingConfirm = allTasks.filter(t => canConfirmTask(t)).length;
-        tabs.push({ id: 'all', label: 'Barcha vazifalar', icon: 'fi-rr-apps', count: allTasks.length, alert: allPendingConfirm > 0 });
-        tabs.push({ id: 'sent', label: 'Yuborilgan', icon: 'fi-rr-paper-plane', count: sentTasks.length, alert: pendingConfirmCount > 0 });
-        tabs.push({ id: 'users', label: 'Foydalanuvchilar', icon: 'fi-rr-users', count: state.pendingUsers.length || state.approvedUsers.length, alert: state.pendingUsers.length > 0 });
-      } else {
-        tabs.push({ id: 'mine', label: 'Menga kelgan', icon: 'fi-rr-list-check', count: getMineTasks().length });
-        tabs.push({ id: 'sent', label: 'Yuborilgan', icon: 'fi-rr-paper-plane', count: sentTasks.length, alert: pendingConfirmCount > 0 });
+        tabs.push({
+          id: 'users',
+          label: 'Foydalanuvchilar',
+          icon: 'fi-rr-users',
+          count: state.pendingUsers.length || state.approvedUsers.length,
+          alert: state.pendingUsers.length > 0
+        });
       }
-
-      tabs.push({ id: 'archive', label: 'Arxiv', icon: 'fi-rr-box', count: getArchivedTasks().length });
       return tabs;
     }
 
@@ -1150,27 +1150,33 @@
     function renderCurrentTab() {
       const isUsersTab = state.activeTab === 'users';
       const isArchiveTab = state.activeTab === 'archive';
-      const isMineTab = state.activeTab === 'mine';
       document.getElementById('filtersBox').style.display = isUsersTab ? 'none' : 'flex';
       if (isUsersTab) { renderUsersTab(); return; }
 
+      const tabTasks = isArchiveTab ? getArchivedTasks() : getActiveTasks();
+
+      const namesSet = new Set();
+      tabTasks.forEach(t => { if (t.position) namesSet.add(t.position); });
+      const names = Array.from(namesSet).sort((a, b) => a.localeCompare(b));
+      const showPosFilter = state.isAdmin || names.length > 1;
+
       const toolbarEl = document.getElementById('filterToolbar');
-      if (toolbarEl) toolbarEl.classList.toggle('no-pos-filter', isMineTab);
+      if (toolbarEl) toolbarEl.classList.toggle('no-pos-filter', !showPosFilter);
 
       document.querySelectorAll('#statusFilterRow .chip[data-st]').forEach(chip => {
         const stVal = chip.getAttribute('data-st');
-        if (stVal) chip.style.display = isArchiveTab ? 'none' : 'inline-flex';
+        if (!stVal) return;
+        if (isArchiveTab) {
+          chip.style.display = 'none';
+        } else if (stVal === 'Bajarildi' && state.isAdmin && !tabTasks.some(t => t.status === 'Bajarildi')) {
+          chip.style.display = 'none';
+        } else {
+          chip.style.display = 'inline-flex';
+        }
       });
 
-      const tabTasks = state.activeTab === 'all'
-        ? getAllActiveTasks()
-        : (isMineTab ? getMineTasks() : (state.activeTab === 'sent' ? getSentTasks() : getArchivedTasks()));
-
       const posSel = document.getElementById('positionFilter');
-      if (posSel && !isMineTab) {
-        const namesSet = new Set();
-        tabTasks.forEach(t => { if (t.position) namesSet.add(t.position); });
-        const names = Array.from(namesSet).sort((a, b) => a.localeCompare(b));
+      if (posSel && showPosFilter) {
         const prevSel = state.posFilter || '';
         posSel.innerHTML = '<option value="">Barcha xodimlar</option>' +
           names.map(p => `<option value="${escHtml(p)}">${escHtml(p)}</option>`).join('');
@@ -1187,7 +1193,7 @@
       }
 
       let baseList = tabTasks.slice();
-      if (!isMineTab && state.posFilter) {
+      if (showPosFilter && state.posFilter) {
         const selNorm = normStr(state.posFilter);
         baseList = baseList.filter(t => normStr(t.position) === selNorm);
       }
@@ -1210,14 +1216,14 @@
       const q = normStr(state.searchQuery);
       if (q) list = list.filter(t => normStr(t.task).includes(q) || normStr(t.position).includes(q));
 
-      if (state.activeTab === 'sent' || state.activeTab === 'all') {
+      if (!isArchiveTab && state.isAdmin) {
         list.sort((a, b) => (canConfirmTask(b) ? 1 : 0) - (canConfirmTask(a) ? 1 : 0));
       }
 
       currentRenderedTasks = list;
       const container = document.getElementById('mainContent');
       if (!list.length) {
-        const emptyText = isArchiveTab ? 'Arxivda hozircha vazifalar yo‘q.' : 'Hozircha bu bo‘limda vazifalar yo‘q.';
+        const emptyText = isArchiveTab ? 'Arxivda hozircha vazifalar yo‘q (20 kun saqlanadi).' : 'Hozircha bu bo‘limda vazifalar yo‘q.';
         container.innerHTML = `<div class="empty-state"><i class="fi ${isArchiveTab ? 'fi-rr-box' : 'fi-rr-list-check'}"></i><span>${emptyText}</span></div>`;
         return;
       }
@@ -1226,12 +1232,14 @@
       container.innerHTML = list.map((t, idx) => {
         const isPendingConfirm = t.status === 'Tasdiqlashda';
         const isCancelled = t.status === 'Bekor qilingan';
-        const showConfirmBox = canConfirmTask(t) && state.activeTab !== 'archive';
+        const isDone = t.status === 'Bajarildi';
+        const isInTasksSheet = t.sheetOrigin === 'Tasks';
+        const showConfirmBox = canConfirmTask(t) && !isArchiveTab;
         const isWaitingAssignee = isPendingConfirm && !showConfirmBox;
 
         let stClass = 'tag-st-yangi';
         let stLabel = escHtml(t.status);
-        if (t.status === 'Bajarildi') {
+        if (isDone) {
           stClass = 'tag-st-bajarildi';
         } else if (t.status === 'Jarayonda') {
           stClass = 'tag-st-jarayonda';
@@ -1243,7 +1251,7 @@
           stLabel = '<i class="fi fi-rr-bell"></i> Tasdiqlash kutilmoqda';
         } else if (isWaitingAssignee) {
           stClass = 'tag-st-pending';
-          stLabel = '<i class="fi fi-rr-clock"></i> Jarayonda (tasdiqlashda)';
+          stLabel = '<i class="fi fi-rr-clock"></i> Tasdiqlashda';
         }
 
         let cardExtra = '';
@@ -1253,13 +1261,17 @@
         else {
           cardExtra = (t.priority ? 'is-priority ' : '') +
             (t.status === 'Jarayonda' ? 'is-inprogress ' : '') +
-            (t.status === 'Bajarildi' ? 'is-done' : '');
+            (isDone ? 'is-done' : '');
         }
 
-        const canChange = !isCancelled && (state.isAdmin || (myPos && normStr(t.position) === myPos)) && !showConfirmBox;
+        const isMyTask = Boolean(myPos && normStr(t.position) === myPos);
+        const canChange = !isCancelled && !isArchiveTab && !showConfirmBox && (
+          state.isAdmin || (isMyTask && !isDone)
+        );
         const editable = canEditTask(t);
         const cancellable = canCancelTask(t);
         const timeLeft = editable ? getEditTimeLeftLabel(t) : '';
+        const confirmDateVal = dmyToIso(t.proposedDoneDate) || getTodayIso();
 
         return `
           <div class="task-card ${cardExtra}">
@@ -1269,10 +1281,10 @@
                 <span class="tag ${stClass}">${stLabel}</span>
               </div>
               <div class="task-top-right">
-                ${state.activeTab !== 'archive' && t.status === 'Bajarildi' ? `<button type="button" class="archive-pill-btn" onclick="archiveTaskByIdx(${idx})"><i class="fi fi-rr-box"></i> Arxivlash</button>` : ''}
-                ${state.activeTab === 'archive' && t.status === 'Bajarildi' ? `<button type="button" class="edit-pill-btn" onclick="unarchiveTaskByIdx(${idx})"><i class="fi fi-rr-undo"></i> Qaytarish</button>` : ''}
-                ${editable && state.activeTab !== 'archive' ? `<button type="button" class="edit-pill-btn" onclick="openEditTaskModal(${idx})"><i class="fi fi-rr-edit"></i> Tahrirlash <span class="edit-time-left">(${timeLeft})</span></button>` : ''}
-                ${cancellable && state.activeTab !== 'archive' ? `<button type="button" class="cancel-pill-btn" onclick="askCancelTask(${idx})"><i class="fi fi-rr-ban"></i> Bekor qilish</button>` : ''}
+                ${!isArchiveTab && isDone ? `<button type="button" class="archive-pill-btn" onclick="archiveTaskByIdx(${idx})"><i class="fi fi-rr-box"></i> Arxivlash</button>` : ''}
+                ${isArchiveTab && isDone ? `<button type="button" class="edit-pill-btn" onclick="unarchiveTaskByIdx(${idx})"><i class="fi fi-rr-undo"></i> Qaytarish</button>` : ''}
+                ${editable && !isArchiveTab ? `<button type="button" class="edit-pill-btn" onclick="openEditTaskModal(${idx})"><i class="fi fi-rr-edit"></i> Tahrirlash${timeLeft ? ` <span class="edit-time-left">(${timeLeft})</span>` : ''}</button>` : ''}
+                ${cancellable && !isArchiveTab ? `<button type="button" class="cancel-pill-btn" onclick="askCancelTask(${idx})"><i class="fi fi-rr-ban"></i> Bekor qilish</button>` : ''}
                 <span style="font-size:11px; color:var(--muted);">#${t.rowIndex}</span>
               </div>
             </div>
@@ -1281,7 +1293,8 @@
               <span class="meta-item"><i class="fi fi-rr-user"></i> Ijrochi: <strong>${escHtml(t.position || '—')}</strong></span>
               ${(t.startDate || t.deadline) ? `<span class="meta-item"><i class="fi fi-rr-calendar"></i> <strong>${escHtml(t.startDate || '—')}</strong>${t.deadline ? ' → <strong>' + escHtml(t.deadline) + '</strong>' : ''}</span>` : ''}
               ${t.hours ? `<span class="meta-item"><i class="fi fi-rr-clock"></i> <strong>${escHtml(t.hours)} soat</strong></span>` : ''}
-              ${t.status === 'Bajarildi' && t.completedAt ? `<span class="meta-item"><i class="fi fi-rr-check-circle"></i> Bajarildi: <strong>${escHtml(t.completedAt)}</strong></span>` : ''}
+              ${isWaitingAssignee && t.proposedDoneDate ? `<span class="meta-item"><i class="fi fi-rr-check-circle"></i> Sana: <strong>${escHtml(t.proposedDoneDate)}</strong></span>` : ''}
+              ${isDone && t.completedAt ? `<span class="meta-item"><i class="fi fi-rr-check-circle"></i> Bajarildi: <strong>${escHtml(t.completedAt)}</strong></span>` : ''}
             </div>
             ${showConfirmBox ? `
               <div class="confirm-req-box">
@@ -1289,19 +1302,23 @@
                   <i class="fi fi-rr-bell"></i>
                   <span><strong>${escHtml(t.position)}</strong> vazifani «Bajarildi» deb belgiladi. Tasdiqlaysizmi?</span>
                 </div>
+                <div class="confirm-date-row">
+                  <label for="admDoneDate-${idx}"><i class="fi fi-rr-calendar"></i> Bajarilgan sana:</label>
+                  <input id="admDoneDate-${idx}" type="date" class="input confirm-date-input" value="${confirmDateVal}" />
+                </div>
                 <div class="btn-row">
                   <button type="button" class="btn btn-success btn-sm" onclick="confirmTaskCompletionByIdx(${idx}, 'APPROVE')"><i class="fi fi-rr-check"></i> Tasdiqlash</button>
                   <button type="button" class="btn btn-danger btn-sm" onclick="confirmTaskCompletionByIdx(${idx}, 'REJECT')"><i class="fi fi-rr-cross-small"></i> Rad etish</button>
                 </div>
               </div>
             ` : ''}
-            ${canChange && state.activeTab !== 'archive' ? `
+            ${canChange ? `
               <div class="status-switch">
-                <button type="button" class="st-btn ${t.status === 'Yangi' ? 'active-yangi' : ''}" onclick="changeTaskStatusByIdx(${idx}, 'Yangi')">Yangi</button>
-                <button type="button" class="st-btn ${t.status === 'Jarayonda' ? 'active-jarayonda' : (isWaitingAssignee ? 'active-pending' : '')}" onclick="changeTaskStatusByIdx(${idx}, 'Jarayonda')">Jarayonda</button>
+                <button type="button" class="st-btn ${t.status === 'Yangi' ? 'active-yangi' : ''}" disabled>Yangi</button>
+                <button type="button" class="st-btn ${t.status === 'Jarayonda' ? 'active-jarayonda' : (isWaitingAssignee ? 'active-pending' : '')}" ${t.status === 'Jarayonda' ? 'disabled' : ''} onclick="changeTaskStatusByIdx(${idx}, 'Jarayonda')">Jarayonda</button>
                 ${isWaitingAssignee
                   ? `<button type="button" class="st-btn pending-locked" disabled><i class="fi fi-rr-clock"></i> Kutilmoqda</button>`
-                  : `<button type="button" class="st-btn ${t.status === 'Bajarildi' ? 'active-bajarildi' : ''}" onclick="changeTaskStatusByIdx(${idx}, 'Bajarildi')"><i class="fi fi-rr-check"></i> Bajarildi</button>`
+                  : `<button type="button" class="st-btn ${isDone ? 'active-bajarildi' : ''}" ${isDone ? 'disabled' : ''} onclick="openDoneDateModal(${idx})"><i class="fi fi-rr-check"></i> Bajarildi</button>`
                 }
               </div>
             ` : ''}
@@ -1315,11 +1332,18 @@
       if (!t || t.status !== 'Bajarildi') return;
       t.archived = true;
       t.isArchived = true;
-      setTaskArchiveState(t, 'archived');
       refreshTabCounts();
       renderCurrentTab();
       showToast('Arxivga o‘tkazildi');
-      apiPost({ action: 'ARCHIVE_TASK', chatId: CHAT_ID, rowIndex: t.rowIndex, position: t.position, task: t.task, archived: true }).catch(() => {});
+      apiPost({
+        action: 'ARCHIVE_TASK',
+        chatId: CHAT_ID,
+        sheetOrigin: t.sheetOrigin || 'Tasks',
+        rowIndex: t.rowIndex,
+        position: t.position,
+        task: t.task,
+        archived: true
+      }).catch(() => {});
     }
 
     async function unarchiveTaskByIdx(idx) {
@@ -1327,68 +1351,149 @@
       if (!t || t.status !== 'Bajarildi') return;
       t.archived = false;
       t.isArchived = false;
-      setTaskArchiveState(t, 'active');
       refreshTabCounts();
       renderCurrentTab();
       showToast('Arxivdan chiqarildi');
-      apiPost({ action: 'ARCHIVE_TASK', chatId: CHAT_ID, rowIndex: t.rowIndex, position: t.position, task: t.task, archived: false }).catch(() => {});
+      apiPost({
+        action: 'ARCHIVE_TASK',
+        chatId: CHAT_ID,
+        sheetOrigin: t.sheetOrigin || 'Tasks',
+        rowIndex: t.rowIndex,
+        position: t.position,
+        task: t.task,
+        archived: false
+      }).catch(() => {});
+    }
+
+    function openDoneDateModal(idx) {
+      const t = currentRenderedTasks[idx];
+      if (!t || t.status === 'Bajarildi' || t.status === 'Bekor qilingan' || t.status === 'Tasdiqlashda') return;
+      pendingDoneTaskIdx = idx;
+      document.getElementById('doneModalTitle').innerHTML = state.isAdmin
+        ? '<i class="fi fi-rr-check-circle" style="color:var(--green);"></i> Vazifani yakunlash'
+        : '<i class="fi fi-rr-check-circle" style="color:var(--green);"></i> Bajarilgan sana';
+      document.getElementById('doneModalTaskText').innerText = t.task || '';
+      document.getElementById('doneDateInput').value = getTodayIso();
+      document.getElementById('doneModalHint').innerText = state.isAdmin
+        ? 'Tanlangan sana Tasks jadvalidagi Done date ustuniga yoziladi va vazifa Arxivga o‘tadi.'
+        : 'Bajarilgan sanani tasdiqlang yoki o‘zgartiring — so‘rov Adminga yuboriladi.';
+      document.getElementById('btnDoneDateSubmit').innerHTML = state.isAdmin
+        ? '<i class="fi fi-rr-check"></i> Bajarildi'
+        : '<i class="fi fi-rr-paper-plane"></i> Adminga yuborish';
+      document.getElementById('doneDateModal').classList.add('open');
+    }
+
+    function closeDoneDateModal() {
+      pendingDoneTaskIdx = -1;
+      document.getElementById('doneDateModal').classList.remove('open');
+    }
+
+    async function submitDoneDateModal() {
+      const idx = pendingDoneTaskIdx;
+      const doneDateIso = document.getElementById('doneDateInput').value.trim();
+      if (!doneDateIso) { showToast('Bajarilgan sanani tanlang!'); return; }
+      closeDoneDateModal();
+      await changeTaskStatusByIdx(idx, 'Bajarildi', doneDateIso);
     }
 
     const statusFlushTimers = {};
 
-    async function changeTaskStatusByIdx(idx, newStatus) {
+    async function changeTaskStatusByIdx(idx, newStatus, doneDateIso) {
       const t = currentRenderedTasks[idx];
       if (!t || t.status === newStatus || t.status === 'Bekor qilingan') return;
 
-      const prev = t.status;
-      const prevCompleted = t.completedAt;
-      const prevCompletedMs = t.completedAtMs;
-      const optimisticStatus = (newStatus === 'Bajarildi' && needsCompletionApproval(t))
-        ? 'Tasdiqlashda'
-        : newStatus;
+      const prev = {
+        status: t.status,
+        origin: t.sheetOrigin,
+        rowIndex: t.rowIndex,
+        startDate: t.startDate,
+        completedAt: t.completedAt,
+        completedAtMs: t.completedAtMs,
+        proposedDoneDate: t.proposedDoneDate,
+        isArchived: t.isArchived
+      };
+
+      const doneDisp = doneDateIso ? isoToDmy(doneDateIso) : isoToDmy(getTodayIso());
+      const optimisticStatus = (newStatus === 'Bajarildi' && !state.isAdmin) ? 'Tasdiqlashda' : newStatus;
 
       t.status = optimisticStatus;
-      if (optimisticStatus !== 'Bajarildi') {
+      if (!t.startDate) t.startDate = optimisticStatus === 'Jarayonda' ? isoToDmy(getTodayIso()) : doneDisp;
+      t.sheetOrigin = 'Tasks';
+      if (optimisticStatus === 'Tasdiqlashda') {
+        t.proposedDoneDate = doneDisp;
         t.completedAt = '';
         t.completedAtMs = 0;
-        t.archived = false;
         t.isArchived = false;
-        clearTaskArchiveState(t);
+      } else if (optimisticStatus === 'Bajarildi') {
+        t.proposedDoneDate = '';
+        t.completedAt = doneDisp;
+        t.completedAtMs = Date.now();
+        t.isArchived = Boolean(state.isAdmin);
+      } else {
+        t.proposedDoneDate = '';
+        t.completedAt = '';
+        t.completedAtMs = 0;
+        t.isArchived = false;
       }
+
       refreshTabCounts();
       renderCurrentTab();
 
       try {
-        const res = await apiPost({ action: 'UPDATE_TASK_STATUS', chatId: CHAT_ID, rowIndex: t.rowIndex, position: t.position, task: t.task, status: newStatus });
+        const res = await apiPost({
+          action: 'UPDATE_TASK_STATUS',
+          chatId: CHAT_ID,
+          sheetOrigin: prev.origin || 'Plan',
+          rowIndex: prev.rowIndex,
+          position: t.position,
+          task: t.task,
+          status: newStatus,
+          doneDate: newStatus === 'Bajarildi' ? (doneDateIso || getTodayIso()) : ''
+        });
         if (!res.ok) throw new Error(res.error || 'Yangilab bo‘lmadi');
 
-        const serverStatus = res.status || optimisticStatus;
-        t.status = serverStatus;
-        if (serverStatus === 'Bajarildi') {
-          t.completedAt = res.completedAt || res.updatedAt || '';
-          t.completedAtMs = res.completedAtMs || Date.now();
-        }
+        t.status = res.status || optimisticStatus;
+        t.sheetOrigin = res.sheetOrigin || 'Tasks';
+        if (res.rowIndex) t.rowIndex = res.rowIndex;
+        if (res.startDate) t.startDate = res.startDate;
+        t.proposedDoneDate = res.proposedDoneDate || '';
+        t.completedAt = res.completedAt || '';
+        t.completedAtMs = res.completedAtMs || 0;
+        if (typeof res.isArchived === 'boolean') t.isArchived = res.isArchived;
+
         refreshTabCounts();
         renderCurrentTab();
 
-        const timerKey = String(t.rowIndex);
+        const timerKey = `${t.sheetOrigin}_${t.rowIndex}`;
         clearTimeout(statusFlushTimers[timerKey]);
-        if (serverStatus === 'Jarayonda' || serverStatus === 'Bajarildi' || serverStatus === 'Tasdiqlashda') {
+        if (t.status === 'Jarayonda') {
           statusFlushTimers[timerKey] = setTimeout(() => {
             delete statusFlushTimers[timerKey];
             apiPost({ action: 'FLUSH_STATUS_NOTIFY', chatId: CHAT_ID }).catch(() => {});
           }, 10500);
         }
 
-        if (serverStatus === 'Tasdiqlashda') {
-          showToast('Yuboruvchiga tasdiqlash so‘rovi jo‘natildi');
+        if (t.status === 'Tasdiqlashda') {
+          showToast('Tasdiqlash uchun Adminga yuborildi');
+        } else if (t.status === 'Bajarildi') {
+          showToast(state.isAdmin ? 'Bajarildi! Arxivga o‘tkazildi' : 'Holat: Bajarildi');
         } else {
-          showToast(`Holat: ${serverStatus}`);
+          showToast('Vazifa Jarayonda holatiga o‘tdi');
+        }
+
+        // Plan dan Tasks ga ko'chgan bo'lsa qolgan qator raqamlarini sinxronlaymiz
+        if (prev.origin === 'Plan') {
+          loadAppData(true);
         }
       } catch (err) {
-        t.status = prev;
-        t.completedAt = prevCompleted;
-        t.completedAtMs = prevCompletedMs;
+        t.status = prev.status;
+        t.sheetOrigin = prev.origin;
+        t.rowIndex = prev.rowIndex;
+        t.startDate = prev.startDate;
+        t.completedAt = prev.completedAt;
+        t.completedAtMs = prev.completedAtMs;
+        t.proposedDoneDate = prev.proposedDoneDate;
+        t.isArchived = prev.isArchived;
         refreshTabCounts();
         renderCurrentTab();
         showToast('Xatolik: ' + err.message);
@@ -1399,11 +1504,34 @@
       const t = currentRenderedTasks[idx];
       if (!t || !canConfirmTask(t)) return;
 
-      const prevStatus = t.status;
-      const prevComp = t.completedAt;
-      const prevCompMs = t.completedAtMs;
+      const dateInputEl = document.getElementById('admDoneDate-' + idx);
+      const chosenDateIso = dateInputEl ? dateInputEl.value.trim() : '';
+      if (decision === 'APPROVE' && !chosenDateIso) {
+        showToast('Bajarilgan sanani tanlang!');
+        return;
+      }
 
-      t.status = decision === 'APPROVE' ? 'Bajarildi' : 'Jarayonda';
+      const prev = {
+        status: t.status,
+        completedAt: t.completedAt,
+        completedAtMs: t.completedAtMs,
+        proposedDoneDate: t.proposedDoneDate,
+        isArchived: t.isArchived
+      };
+
+      if (decision === 'APPROVE') {
+        t.status = 'Bajarildi';
+        t.completedAt = isoToDmy(chosenDateIso);
+        t.completedAtMs = Date.now();
+        t.proposedDoneDate = '';
+        t.isArchived = true;
+      } else {
+        t.status = 'Jarayonda';
+        t.completedAt = '';
+        t.completedAtMs = 0;
+        t.proposedDoneDate = '';
+        t.isArchived = false;
+      }
       refreshTabCounts();
       renderCurrentTab();
 
@@ -1411,23 +1539,31 @@
         const res = await apiPost({
           action: 'CONFIRM_TASK_COMPLETION',
           chatId: CHAT_ID,
+          sheetOrigin: t.sheetOrigin || 'Tasks',
           rowIndex: t.rowIndex,
           position: t.position,
           task: t.task,
-          decision: decision
+          decision: decision,
+          doneDate: decision === 'APPROVE' ? chosenDateIso : ''
         });
         if (!res.ok) throw new Error(res.error || 'Amal bajarilmadi');
 
         t.status = res.status || t.status;
+        if (res.rowIndex) t.rowIndex = res.rowIndex;
+        t.sheetOrigin = res.sheetOrigin || 'Tasks';
         t.completedAt = res.completedAt || '';
         t.completedAtMs = res.completedAtMs || 0;
+        if (typeof res.isArchived === 'boolean') t.isArchived = res.isArchived;
+
         refreshTabCounts();
         renderCurrentTab();
-        showToast(decision === 'APPROVE' ? 'Vazifa tasdiqlandi (Bajarildi)!' : 'Rad etildi (Jarayonda holatiga qaytdi)');
+        showToast(decision === 'APPROVE' ? 'Tasdiqlandi va Arxivga o‘tkazildi!' : 'Rad etildi (Jarayonda holatiga qaytdi)');
       } catch (err) {
-        t.status = prevStatus;
-        t.completedAt = prevComp;
-        t.completedAtMs = prevCompMs;
+        t.status = prev.status;
+        t.completedAt = prev.completedAt;
+        t.completedAtMs = prev.completedAtMs;
+        t.proposedDoneDate = prev.proposedDoneDate;
+        t.isArchived = prev.isArchived;
         refreshTabCounts();
         renderCurrentTab();
         showToast('Xatolik: ' + err.message);
@@ -1517,6 +1653,7 @@
           const res = await apiPost({
             action: 'CANCEL_TASK',
             chatId: CHAT_ID,
+            sheetOrigin: t.sheetOrigin || 'Plan',
             rowIndex: t.rowIndex,
             position: t.position,
             task: t.task
@@ -1526,7 +1663,7 @@
           t.archived = true;
           t.isArchived = true;
           t.completedAt = '';
-          t.completedAtMs = 0;
+          t.completedAtMs = Date.now();
           refreshTabCounts();
           renderCurrentTab();
           showToast('Vazifa bekor qilindi va Arxivga o‘tkazildi');
@@ -1588,8 +1725,14 @@
       document.getElementById('mManualPosWrap').style.display = state.isAdmin ? 'block' : 'none';
       document.getElementById('mManualPos').value = '';
       document.getElementById('mTask').value = '';
-      document.getElementById('mStart').value = new Date().toISOString().slice(0, 10);
-      document.getElementById('mDeadline').value = '';
+
+      const mStartEl = document.getElementById('mStart');
+      const mDeadEl = document.getElementById('mDeadline');
+      mStartEl.value = '';
+      mDeadEl.value = '';
+      syncDateInputVisual(mStartEl);
+      syncDateInputVisual(mDeadEl);
+
       document.getElementById('mHours').value = '';
       document.getElementById('mPriority').checked = false;
       updateModalPrioLabel(false);
@@ -1599,15 +1742,26 @@
     function openEditTaskModal(idx) {
       const t = currentRenderedTasks[idx];
       if (!t || !canEditTask(t)) { showToast('Tahrirlash muddati (6 soat) tugagan yoki vazifa yopilgan.'); return; }
-      editingTask = { rowIndex: t.rowIndex, origPosition: t.position, origTask: t.task };
+      editingTask = {
+        rowIndex: t.rowIndex,
+        sheetOrigin: t.sheetOrigin || 'Plan',
+        origPosition: t.position,
+        origTask: t.task
+      };
       fillPositionSelect(t.position, false);
       document.getElementById('taskModalTitle').innerHTML = '<i class="fi fi-rr-edit" style="color:var(--amber);"></i> Vazifani tahrirlash';
       document.getElementById('btnSaveTask').innerHTML = '<i class="fi fi-rr-check"></i> O‘zgarishlarni saqlash';
       document.getElementById('mManualPosWrap').style.display = state.isAdmin ? 'block' : 'none';
       document.getElementById('mManualPos').value = '';
       document.getElementById('mTask').value = t.task || '';
-      document.getElementById('mStart').value = dmyToIso(t.startDate);
-      document.getElementById('mDeadline').value = dmyToIso(t.deadline);
+
+      const mStartEl = document.getElementById('mStart');
+      const mDeadEl = document.getElementById('mDeadline');
+      mStartEl.value = dmyToIso(t.startDate);
+      mDeadEl.value = dmyToIso(t.deadline);
+      syncDateInputVisual(mStartEl);
+      syncDateInputVisual(mDeadEl);
+
       document.getElementById('mHours').value = t.hours || '';
       document.getElementById('mPriority').checked = Boolean(t.priority);
       updateModalPrioLabel(Boolean(t.priority));
@@ -1635,8 +1789,20 @@
 
       try {
         const payload = isEdit
-          ? { action: 'EDIT_TASK', chatId: CHAT_ID, rowIndex: editingTask.rowIndex, origPosition: editingTask.origPosition, origTask: editingTask.origTask, position, task, startDate, deadline, hours, priority }
-          : { action: 'CREATE_TASK', chatId: CHAT_ID, position, task, startDate, deadline, hours, priority };
+          ? {
+              action: 'EDIT_TASK',
+              chatId: CHAT_ID,
+              sheetOrigin: editingTask.sheetOrigin,
+              rowIndex: editingTask.rowIndex,
+              origPosition: editingTask.origPosition,
+              origTask: editingTask.origTask,
+              position, task, startDate, deadline, hours, priority
+            }
+          : {
+              action: 'CREATE_TASK',
+              chatId: CHAT_ID,
+              position, task, startDate, deadline, hours, priority
+            };
         const res = await apiPost(payload);
         if (!res.ok) throw new Error(res.error || 'Saqlashda xatolik');
         closeTaskModal();
