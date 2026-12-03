@@ -683,7 +683,7 @@
   </div>
 
   <script>
-    // Apps Script Web App (.../exec) havolangizni shu yerga qo'ying:
+    // Apps Script Web App (.../exec) havolangiz:
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyrhMl1hvNyeoNozznFlUAOxUHcLXoG5jvA4BOvNHI495_FX3AZ8qk22r5iPCdVZ6Ip/exec';
 
     const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
@@ -758,8 +758,13 @@
     }
 
     function dmyToIso(str) {
-      const m = String(str || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
-      return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : '';
+      const s = String(str || '').trim();
+      if (!s) return '';
+      let m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+      if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      return '';
     }
 
     function syncDateInputVisual(el) {
@@ -1233,7 +1238,6 @@
         const isPendingConfirm = t.status === 'Tasdiqlashda';
         const isCancelled = t.status === 'Bekor qilingan';
         const isDone = t.status === 'Bajarildi';
-        const isInTasksSheet = t.sheetOrigin === 'Tasks';
         const showConfirmBox = canConfirmTask(t) && !isArchiveTab;
         const isWaitingAssignee = isPendingConfirm && !showConfirmBox;
 
@@ -1271,7 +1275,7 @@
         const editable = canEditTask(t);
         const cancellable = canCancelTask(t);
         const timeLeft = editable ? getEditTimeLeftLabel(t) : '';
-        const confirmDateVal = dmyToIso(t.proposedDoneDate) || dmyToIso(t.deadline) || getTodayIso();
+        const confirmDateVal = dmyToIso(t.proposedDoneDate) || dmyToIso(t.deadline) || dmyToIso(t.startDate) || getTodayIso();
 
         return `
           <div class="task-card ${cardExtra}">
@@ -1374,8 +1378,8 @@
         : '<i class="fi fi-rr-check-circle" style="color:var(--green);"></i> Bajarilgan sana';
       document.getElementById('doneModalTaskText').innerText = t.task || '';
       const defaultDoneIso = state.isAdmin
-      ? (dmyToIso(t.proposedDoneDate) || dmyToIso(t.deadline) || getTodayIso())
-      : getTodayIso();
+        ? (dmyToIso(t.proposedDoneDate) || dmyToIso(t.deadline) || dmyToIso(t.startDate) || getTodayIso())
+        : getTodayIso();
       document.getElementById('doneDateInput').value = defaultDoneIso;
       document.getElementById('doneModalHint').innerText = state.isAdmin
         ? 'Tanlangan sana Tasks jadvalidagi Done date ustuniga yoziladi va vazifa Arxivga o‘tadi.'
@@ -1484,7 +1488,6 @@
           showToast('Vazifa Jarayonda holatiga o‘tdi');
         }
 
-        // Plan dan Tasks ga ko'chgan bo'lsa qolgan qator raqamlarini sinxronlaymiz
         if (prev.origin === 'Plan') {
           loadAppData(true);
         }
