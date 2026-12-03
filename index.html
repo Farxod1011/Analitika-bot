@@ -1271,7 +1271,7 @@
         const editable = canEditTask(t);
         const cancellable = canCancelTask(t);
         const timeLeft = editable ? getEditTimeLeftLabel(t) : '';
-        const confirmDateVal = dmyToIso(t.proposedDoneDate) || getTodayIso();
+        const confirmDateVal = dmyToIso(t.proposedDoneDate) || dmyToIso(t.deadline) || getTodayIso();
 
         return `
           <div class="task-card ${cardExtra}">
@@ -1373,7 +1373,10 @@
         ? '<i class="fi fi-rr-check-circle" style="color:var(--green);"></i> Vazifani yakunlash'
         : '<i class="fi fi-rr-check-circle" style="color:var(--green);"></i> Bajarilgan sana';
       document.getElementById('doneModalTaskText').innerText = t.task || '';
-      document.getElementById('doneDateInput').value = getTodayIso();
+      const defaultDoneIso = state.isAdmin
+      ? (dmyToIso(t.proposedDoneDate) || dmyToIso(t.deadline) || getTodayIso())
+      : getTodayIso();
+      document.getElementById('doneDateInput').value = defaultDoneIso;
       document.getElementById('doneModalHint').innerText = state.isAdmin
         ? 'Tanlangan sana Tasks jadvalidagi Done date ustuniga yoziladi va vazifa Arxivga o‘tadi.'
         : 'Bajarilgan sanani tasdiqlang yoki o‘zgartiring — so‘rov Adminga yuboriladi.';
