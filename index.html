@@ -1377,9 +1377,7 @@
         ? '<i class="fi fi-rr-check-circle" style="color:var(--green);"></i> Vazifani yakunlash'
         : '<i class="fi fi-rr-check-circle" style="color:var(--green);"></i> Bajarilgan sana';
       document.getElementById('doneModalTaskText').innerText = t.task || '';
-      const defaultDoneIso = state.isAdmin
-        ? (dmyToIso(t.proposedDoneDate) || dmyToIso(t.deadline) || dmyToIso(t.startDate) || getTodayIso())
-        : getTodayIso();
+      const defaultDoneIso = dmyToIso(t.proposedDoneDate) || dmyToIso(t.deadline) || dmyToIso(t.startDate) || getTodayIso();
       document.getElementById('doneDateInput').value = defaultDoneIso;
       document.getElementById('doneModalHint').innerText = state.isAdmin
         ? 'Tanlangan sana Tasks jadvalidagi Done date ustuniga yoziladi va vazifa Arxivga o‘tadi.'
