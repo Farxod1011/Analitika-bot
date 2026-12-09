@@ -332,6 +332,76 @@
       border-radius: 7px; background: var(--surface);
     }
 
+    /* Davomat (Admin) */
+    .time-day-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 13px; margin-bottom: 10px;
+    }
+    .time-day-card.is-today {
+      border-color: rgba(59, 130, 246, 0.5);
+      border-left: 3px solid var(--accent);
+    }
+    .time-day-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding-bottom: 9px; margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .time-day-title {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      font-size: 13.5px; font-weight: 700;
+    }
+    .time-day-wd { font-size: 12px; font-weight: 500; color: var(--muted); }
+    .time-today-pill {
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+      background: var(--accent-soft); color: #93c5fd;
+    }
+    .time-all-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+      font-family: inherit; cursor: pointer; flex-shrink: 0;
+    }
+    .time-all-btn.all-checked {
+      background: var(--green-soft); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7;
+    }
+    .time-all-btn:active { transform: scale(0.96); }
+    .time-emp-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 0; border-bottom: 1px dashed var(--border);
+    }
+    .time-emp-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .time-emp-name {
+      font-size: 13.5px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .time-checks { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .time-check-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      font-family: inherit; cursor: pointer; transition: 0.15s;
+    }
+    .time-check-btn:active { transform: scale(0.96); }
+    .time-check-box {
+      width: 15px; height: 15px; border-radius: 4px;
+      border: 1.5px solid var(--muted);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; flex-shrink: 0;
+    }
+    .time-check-btn.checked-present {
+      background: var(--green-soft); border-color: var(--green); color: #6ee7b7;
+    }
+    .time-check-btn.checked-present .time-check-box {
+      background: var(--green); border-color: var(--green); color: #fff;
+    }
+    .time-check-btn.checked-ontime {
+      background: var(--accent-soft); border-color: var(--accent); color: #93c5fd;
+    }
+    .time-check-btn.checked-ontime .time-check-box {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+    }
+
     /* Foydalanuvchilar (Admin) */
     .section-title {
       display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
@@ -430,6 +500,7 @@
     }
     body.theme-light .card,
     body.theme-light .task-card,
+    body.theme-light .time-day-card,
     body.theme-light .user-card,
     body.theme-light .app-header { box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
     body.theme-light .tab-btn:not(.active) .badge:not(.badge-alert) { background: rgba(15, 23, 42, 0.08); color: #475569; }
@@ -450,11 +521,15 @@
     body.theme-light .chip.prio-active .chip-count { background: rgba(220, 38, 38, 0.16); color: #991b1b; }
     body.theme-light .phone-verified-box,
     body.theme-light .tag-st-bajarildi,
-    body.theme-light .st-btn.active-bajarildi { color: #047857; }
+    body.theme-light .st-btn.active-bajarildi,
+    body.theme-light .time-all-btn.all-checked,
+    body.theme-light .time-check-btn.checked-present { color: #047857; }
     body.theme-light .user-role-pill,
     body.theme-light .chip.active,
     body.theme-light .tag-st-yangi,
-    body.theme-light .st-btn.active-yangi { color: #1d4ed8; }
+    body.theme-light .st-btn.active-yangi,
+    body.theme-light .time-today-pill,
+    body.theme-light .time-check-btn.checked-ontime { color: #1d4ed8; }
     body.theme-light .chip.active .chip-count { background: rgba(37, 99, 235, 0.16); color: #1e40af; }
     body.theme-light .tag-st-pending,
     body.theme-light .st-btn.active-pending { color: #334155; border-color: rgba(100, 116, 139, 0.45); }
@@ -731,7 +806,7 @@
     let state = {
       isAdmin: false, user: null, verifiedPhone: '',
       planPositions: [], assignablePositions: [], tasks: [],
-      pendingUsers: [], approvedUsers: [], tabsList: [],
+      pendingUsers: [], approvedUsers: [], timeData: null, tabsList: [],
       activeTab: '', statusFilter: '', prioOnly: false, searchQuery: '', posFilter: ''
     };
     let currentRenderedTasks = [];
@@ -878,6 +953,7 @@
         state.tasks = data.tasks || [];
         state.pendingUsers = data.pendingUsers || [];
         state.approvedUsers = data.approvedUsers || [];
+        state.timeData = data.timeData || null;
 
         if (state.isAdmin || (state.user && state.user.status === 'Tasdiqlangan')) {
           setupMainApp(!silent); showScreen('screen-main');
@@ -995,9 +1071,19 @@
       const activeTasks = getActiveTasks();
       const pendingConfirmCount = activeTasks.filter(t => canConfirmTask(t)).length;
       const tabs = [
-        { id: 'tasks', label: 'Vazifalar', icon: 'fi-rr-list-check', count: activeTasks.length, alert: pendingConfirmCount > 0 },
-        { id: 'archive', label: 'Arxiv', icon: 'fi-rr-box', count: getArchivedTasks().length, alert: false }
+        { id: 'tasks', label: 'Vazifalar', icon: 'fi-rr-list-check', count: activeTasks.length, alert: pendingConfirmCount > 0 }
       ];
+      if (state.isAdmin) {
+        const timeDays = (state.timeData && Array.isArray(state.timeData.days)) ? state.timeData.days : [];
+        tabs.push({
+          id: 'time',
+          label: 'Davomat',
+          icon: 'fi-rr-clock',
+          count: timeDays.length,
+          alert: false
+        });
+      }
+      tabs.push({ id: 'archive', label: 'Arxiv', icon: 'fi-rr-box', count: getArchivedTasks().length, alert: false });
       if (state.isAdmin) {
         tabs.push({
           id: 'users',
@@ -1154,9 +1240,11 @@
 
     function renderCurrentTab() {
       const isUsersTab = state.activeTab === 'users';
+      const isTimeTab = state.activeTab === 'time';
       const isArchiveTab = state.activeTab === 'archive';
-      document.getElementById('filtersBox').style.display = isUsersTab ? 'none' : 'flex';
+      document.getElementById('filtersBox').style.display = (isUsersTab || isTimeTab) ? 'none' : 'flex';
       if (isUsersTab) { renderUsersTab(); return; }
+      if (isTimeTab) { renderTimeTab(); return; }
 
       const tabTasks = isArchiveTab ? getArchivedTasks() : getActiveTasks();
 
@@ -1572,6 +1660,129 @@
         renderCurrentTab();
         showToast('Xatolik: ' + err.message);
       }
+    }
+
+    /* ==================== DAVOMAT (TIME — FAQAT ADMIN) ==================== */
+    let timeSaveChain = Promise.resolve();
+
+    function enqueueTimeUpdate(day, updates, onFail) {
+      timeSaveChain = timeSaveChain.then(async () => {
+        try {
+          const res = await apiPost({
+            action: 'UPDATE_TIME_CHECK',
+            adminChatId: CHAT_ID,
+            rowIndex: day.rowIndex,
+            ymd: day.ymd,
+            updates: updates
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Saqlab bo‘lmadi');
+        } catch (err) {
+          if (typeof onFail === 'function') onFail();
+          showToast('Xatolik: ' + err.message);
+        }
+      });
+    }
+
+    function renderTimeTab() {
+      const container = document.getElementById('mainContent');
+      const days = (state.timeData && Array.isArray(state.timeData.days)) ? state.timeData.days : [];
+      if (!days.length) {
+        container.innerHTML = '<div class="empty-state"><i class="fi fi-rr-clock"></i><span>Time varag‘ida ko‘rsatiladigan ish kunlari topilmadi.</span></div>';
+        return;
+      }
+
+      container.innerHTML = days.map((day, dIdx) => {
+        const recs = Array.isArray(day.records) ? day.records : [];
+        const allChecked = recs.length > 0 && recs.every(r =>
+          (r.presentCol <= 0 || r.present) && (r.onTimeCol <= 0 || r.onTime)
+        );
+
+        const rowsHtml = recs.map((r, rIdx) => `
+          <div class="time-emp-row">
+            <div class="time-emp-name"><i class="fi fi-rr-user" style="color:var(--accent); font-size:12px;"></i> ${escHtml(r.name)}</div>
+            <div class="time-checks">
+              ${r.presentCol > 0 ? `
+                <button type="button" class="time-check-btn ${r.present ? 'checked-present' : ''}" onclick="toggleTimeCheck(${dIdx}, ${rIdx}, 'present')">
+                  <span class="time-check-box">${r.present ? '<i class="fi fi-rr-check"></i>' : ''}</span>
+                  <span>Keldi</span>
+                </button>
+              ` : ''}
+              ${r.onTimeCol > 0 ? `
+                <button type="button" class="time-check-btn ${r.onTime ? 'checked-ontime' : ''}" onclick="toggleTimeCheck(${dIdx}, ${rIdx}, 'onTime')">
+                  <span class="time-check-box">${r.onTime ? '<i class="fi fi-rr-check"></i>' : ''}</span>
+                  <span>Vaqtida</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <div class="time-day-card ${day.isToday ? 'is-today' : ''}">
+            <div class="time-day-head">
+              <div class="time-day-title">
+                <i class="fi fi-rr-calendar" style="color:var(--accent);"></i>
+                <span>${escHtml(day.date)}</span>
+                ${day.weekday ? `<span class="time-day-wd">${escHtml(day.weekday)}</span>` : ''}
+                ${day.isToday ? '<span class="time-today-pill">Bugun</span>' : ''}
+              </div>
+              <button type="button" class="time-all-btn ${allChecked ? 'all-checked' : ''}" onclick="toggleTimeDayAll(${dIdx})">
+                Barchasi ✅
+              </button>
+            </div>
+            ${rowsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleTimeCheck(dayIdx, recIdx, field) {
+      const days = state.timeData && state.timeData.days;
+      if (!days || !days[dayIdx] || !days[dayIdx].records || !days[dayIdx].records[recIdx]) return;
+      const day = days[dayIdx];
+      const rec = day.records[recIdx];
+      const col = field === 'present' ? rec.presentCol : rec.onTimeCol;
+      if (!col) return;
+
+      const prevVal = Boolean(rec[field]);
+      const nextVal = !prevVal;
+      rec[field] = nextVal;
+      renderTimeTab();
+
+      enqueueTimeUpdate(day, [{ col: col, value: nextVal }], () => {
+        rec[field] = prevVal;
+        if (state.activeTab === 'time') renderTimeTab();
+      });
+    }
+
+    function toggleTimeDayAll(dayIdx) {
+      const days = state.timeData && state.timeData.days;
+      if (!days || !days[dayIdx] || !days[dayIdx].records || !days[dayIdx].records.length) return;
+      const day = days[dayIdx];
+      const recs = day.records;
+
+      const allChecked = recs.every(r =>
+        (r.presentCol <= 0 || r.present) && (r.onTimeCol <= 0 || r.onTime)
+      );
+      const nextVal = !allChecked;
+      const prevSnap = recs.map(r => ({ present: r.present, onTime: r.onTime }));
+      const updates = [];
+
+      recs.forEach(r => {
+        if (r.presentCol > 0) { r.present = nextVal; updates.push({ col: r.presentCol, value: nextVal }); }
+        if (r.onTimeCol > 0) { r.onTime = nextVal; updates.push({ col: r.onTimeCol, value: nextVal }); }
+      });
+
+      renderTimeTab();
+      showToast(nextVal ? `${day.date}: barchasi belgilandi` : `${day.date}: belgilash olib tashlandi`);
+
+      enqueueTimeUpdate(day, updates, () => {
+        recs.forEach((r, i) => {
+          r.present = prevSnap[i].present;
+          r.onTime = prevSnap[i].onTime;
+        });
+        if (state.activeTab === 'time') renderTimeTab();
+      });
     }
 
     function renderUsersTab() {
