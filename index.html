@@ -83,7 +83,7 @@
     .input, .select, .textarea {
       width: 100%; background: var(--bg); border: 1px solid var(--border);
       color: var(--text); border-radius: 10px; padding: 10px 12px;
-      font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s, color 0.2s;
+      font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
     }
     .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
     .input.date-empty { color: var(--muted); opacity: 0.72; }
@@ -217,10 +217,13 @@
       color: var(--muted); padding: 1px 5px; border-radius: 99px;
       min-width: 16px; text-align: center; line-height: 1.35;
     }
+    .chip-count-alert { background: var(--red) !important; color: #fff !important; }
     .chip.active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
     .chip.active .chip-count { background: rgba(59,130,246,0.3); color: #dbeafe; }
-    .chip.prio-active { background: var(--red-soft); border-color: var(--red); color: #fca5a5; }
-    .chip.prio-active .chip-count { background: rgba(239,68,68,0.3); color: #fee2e2; }
+    .chip.prio-active,
+    .chip.confirm-active { background: var(--red-soft); border-color: var(--red); color: #fca5a5; }
+    .chip.prio-active .chip-count,
+    .chip.confirm-active .chip-count { background: rgba(239,68,68,0.3); color: #fee2e2; }
 
     /* Vazifa kartochkalari */
     .task-card {
@@ -307,11 +310,11 @@
       cursor: default; opacity: 0.85;
     }
 
-    /* Admin tasdiqlash bloki (sana o'zgartirish bilan) */
+    /* Admin tasdiqlash bloki (sana + majburiy soat) */
     .confirm-req-box {
       margin-top: 8px; padding: 10px 11px; border-radius: 10px;
       background: var(--red-soft); border: 1px solid rgba(239, 68, 68, 0.45);
-      display: flex; flex-direction: column; gap: 9px;
+      display: flex; flex-direction: column; gap: 8px;
     }
     .confirm-req-text {
       display: flex; align-items: flex-start; gap: 7px;
@@ -321,7 +324,10 @@
     .confirm-date-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       background: var(--bg); border: 1px solid var(--border);
-      border-radius: 9px; padding: 6px 9px;
+      border-radius: 9px; padding: 6px 9px; transition: border-color 0.2s;
+    }
+    .confirm-date-row.is-missing-hours {
+      border-color: rgba(239, 68, 68, 0.78);
     }
     .confirm-date-row label {
       display: inline-flex; align-items: center; gap: 5px;
@@ -330,6 +336,14 @@
     .confirm-date-input {
       width: auto; min-width: 138px; padding: 5px 8px; font-size: 12.5px;
       border-radius: 7px; background: var(--surface);
+    }
+    .confirm-hours-input {
+      width: 112px; padding: 5px 8px; font-size: 12.5px;
+      border-radius: 7px; background: var(--surface); text-align: right;
+    }
+    .input-required-empty {
+      border-color: var(--red) !important;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
     }
 
     /* Davomat (Admin) */
@@ -513,12 +527,14 @@
     body.theme-light .btn-danger,
     body.theme-light .pending-alert-btn,
     body.theme-light .chip.prio-active,
+    body.theme-light .chip.confirm-active,
     body.theme-light .tag-prio,
     body.theme-light .tag-st-confirm,
     body.theme-light .tag-st-cancelled,
     body.theme-light .cancel-pill-btn,
     body.theme-light .confirm-req-text { color: #b91c1c; }
-    body.theme-light .chip.prio-active .chip-count { background: rgba(220, 38, 38, 0.16); color: #991b1b; }
+    body.theme-light .chip.prio-active .chip-count,
+    body.theme-light .chip.confirm-active .chip-count { background: rgba(220, 38, 38, 0.16); color: #991b1b; }
     body.theme-light .phone-verified-box,
     body.theme-light .tag-st-bajarildi,
     body.theme-light .st-btn.active-bajarildi,
@@ -654,6 +670,7 @@
         <button class="chip active" data-st="" onclick="setStatusFilter('', this)">Barchasi <span id="cnt-all" class="chip-count">0</span></button>
         <button class="chip" data-st="Yangi" onclick="setStatusFilter('Yangi', this)">Yangi <span id="cnt-yangi" class="chip-count">0</span></button>
         <button class="chip" data-st="Jarayonda" onclick="setStatusFilter('Jarayonda', this)">Jarayonda <span id="cnt-jarayonda" class="chip-count">0</span></button>
+        <button id="confirmFilterChip" class="chip" data-st="Tasdiqlashda" style="display:none;" onclick="setStatusFilter('Tasdiqlashda', this)"><i class="fi fi-rr-bell"></i> Tasdiqlash <span id="cnt-tasdiqlash" class="chip-count">0</span></button>
         <button class="chip" data-st="Bajarildi" onclick="setStatusFilter('Bajarildi', this)">Bajarildi <span id="cnt-bajarildi" class="chip-count">0</span></button>
         <button id="prioFilterChip" class="chip" onclick="togglePrioFilter(this)"><i class="fi fi-rr-flame"></i> Muhim <span id="cnt-muhim" class="chip-count">0</span></button>
       </div>
@@ -723,7 +740,7 @@
     </div>
   </div>
 
-  <!-- MODAL: BAJARILGAN SANANI TANLASH -->
+  <!-- MODAL: BAJARILGAN SANA VA VAQT -->
   <div id="doneDateModal" class="modal-backdrop" onclick="if(event.target===this) closeDoneDateModal()">
     <div class="modal-sheet">
       <div class="modal-head">
@@ -734,6 +751,10 @@
       <div class="field">
         <label for="doneDateInput"><i class="fi fi-rr-calendar"></i> Bajarilgan sanani tanlang</label>
         <input id="doneDateInput" type="date" class="input" />
+      </div>
+      <div class="field" id="doneHoursField" style="display:none;">
+        <label for="doneHoursInput"><i class="fi fi-rr-clock"></i> Bajarishga ketgan vaqt (soat)</label>
+        <input id="doneHoursInput" type="number" step="0.5" min="0" class="input" placeholder="Masalan: 1.5" oninput="onDoneModalHoursInput(this)" />
       </div>
       <p id="doneModalHint" class="subtitle" style="margin-bottom:14px;"></p>
       <div class="btn-row">
@@ -840,6 +861,20 @@
       m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
       if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
       return '';
+    }
+
+    function normHoursInput(val) {
+      const s = String(val === null || val === undefined ? '' : val).trim().replace(',', '.');
+      if (!s) return '';
+      const n = Number(s);
+      return (!isNaN(n) && isFinite(n) && n > 0) ? String(n) : '';
+    }
+
+    function parsePositiveHours(val) {
+      const s = String(val === null || val === undefined ? '' : val).trim().replace(',', '.');
+      if (!s) return NaN;
+      const n = Number(s);
+      return (!isNaN(n) && isFinite(n) && n > 0) ? n : NaN;
     }
 
     function syncDateInputVisual(el) {
@@ -1059,12 +1094,22 @@
     }
 
     function openPendingConfirmations() {
-      state.statusFilter = '';
+      state.statusFilter = 'Tasdiqlashda';
       state.prioOnly = false;
-      document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => c.classList.toggle('active', c.getAttribute('data-st') === ''));
+      document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => {
+        const isConf = c.getAttribute('data-st') === 'Tasdiqlashda';
+        c.classList.remove('active');
+        c.classList.toggle('confirm-active', isConf);
+      });
       const prioChip = document.getElementById('prioFilterChip');
       if (prioChip) prioChip.classList.remove('prio-active');
-      switchTab('tasks');
+
+      if (state.activeTab === 'tasks') renderCurrentTab();
+      else switchTab('tasks');
+
+      requestAnimationFrame(() => {
+        centerElementInRow(document.getElementById('statusFilterRow'), document.getElementById('confirmFilterChip'), true);
+      });
     }
 
     function buildTabsList() {
@@ -1139,7 +1184,10 @@
       state.posFilter = '';
       if (tabId === 'archive' && state.statusFilter) {
         state.statusFilter = '';
-        document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => c.classList.toggle('active', c.getAttribute('data-st') === ''));
+        document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => {
+          c.classList.remove('confirm-active');
+          c.classList.toggle('active', c.getAttribute('data-st') === '');
+        });
       }
       document.querySelectorAll('#topTabs .tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
       renderCurrentTab();
@@ -1221,8 +1269,14 @@
 
     function setStatusFilter(st, el) {
       state.statusFilter = st;
-      document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => c.classList.remove('active'));
-      if (el) { el.classList.add('active'); centerElementInRow(document.getElementById('statusFilterRow'), el, true); }
+      document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => {
+        c.classList.remove('active');
+        c.classList.remove('confirm-active');
+      });
+      if (el) {
+        el.classList.add(st === 'Tasdiqlashda' ? 'confirm-active' : 'active');
+        centerElementInRow(document.getElementById('statusFilterRow'), el, true);
+      }
       renderCurrentTab();
     }
 
@@ -1230,7 +1284,10 @@
       state.prioOnly = !state.prioOnly;
       if (state.prioOnly && state.statusFilter) {
         state.statusFilter = '';
-        document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => c.classList.toggle('active', c.getAttribute('data-st') === ''));
+        document.querySelectorAll('.filter-row .chip[data-st]').forEach(c => {
+          c.classList.remove('confirm-active');
+          c.classList.toggle('active', c.getAttribute('data-st') === '');
+        });
       }
       const chip = el || document.getElementById('prioFilterChip');
       chip.classList.toggle('prio-active', state.prioOnly);
@@ -1261,6 +1318,8 @@
         if (!stVal) return;
         if (isArchiveTab) {
           chip.style.display = 'none';
+        } else if (stVal === 'Tasdiqlashda') {
+          chip.style.display = state.isAdmin ? 'inline-flex' : 'none';
         } else if (stVal === 'Bajarildi' && state.isAdmin && !tabTasks.some(t => t.status === 'Bajarildi')) {
           chip.style.display = 'none';
         } else {
@@ -1274,13 +1333,8 @@
         posSel.innerHTML = '<option value="">Barcha xodimlar</option>' +
           names.map(p => `<option value="${escHtml(p)}">${escHtml(p)}</option>`).join('');
         const matched = names.find(n => normStr(n) === normStr(prevSel));
-        if (matched) {
-          posSel.value = matched;
-          state.posFilter = matched;
-        } else {
-          posSel.value = '';
-          state.posFilter = '';
-        }
+        if (matched) { posSel.value = matched; state.posFilter = matched; }
+        else { posSel.value = ''; state.posFilter = ''; }
       } else {
         state.posFilter = '';
       }
@@ -1291,16 +1345,26 @@
         baseList = baseList.filter(t => normStr(t.position) === selNorm);
       }
 
+      const confirmCount = baseList.filter(t => t.status === 'Tasdiqlashda').length;
       document.getElementById('cnt-all').innerText = baseList.length;
       document.getElementById('cnt-yangi').innerText = baseList.filter(t => t.status === 'Yangi').length;
-      document.getElementById('cnt-jarayonda').innerText = baseList.filter(t => t.status === 'Jarayonda' || t.status === 'Tasdiqlashda').length;
+      document.getElementById('cnt-jarayonda').innerText = state.isAdmin
+        ? baseList.filter(t => t.status === 'Jarayonda').length
+        : baseList.filter(t => t.status === 'Jarayonda' || t.status === 'Tasdiqlashda').length;
+      const cntTasdEl = document.getElementById('cnt-tasdiqlash');
+      if (cntTasdEl) {
+        cntTasdEl.innerText = confirmCount;
+        cntTasdEl.classList.toggle('chip-count-alert', confirmCount > 0);
+      }
       document.getElementById('cnt-bajarildi').innerText = baseList.filter(t => t.status === 'Bajarildi').length;
       document.getElementById('cnt-muhim').innerText = baseList.filter(t => t.priority).length;
 
       let list = baseList.slice();
       if (!isArchiveTab && state.statusFilter) {
         if (state.statusFilter === 'Jarayonda') {
-          list = list.filter(t => t.status === 'Jarayonda' || t.status === 'Tasdiqlashda');
+          list = state.isAdmin
+            ? list.filter(t => t.status === 'Jarayonda')
+            : list.filter(t => t.status === 'Jarayonda' || t.status === 'Tasdiqlashda');
         } else {
           list = list.filter(t => t.status === state.statusFilter);
         }
@@ -1329,41 +1393,25 @@
         const showConfirmBox = canConfirmTask(t) && !isArchiveTab;
         const isWaitingAssignee = isPendingConfirm && !showConfirmBox;
 
-        let stClass = 'tag-st-yangi';
-        let stLabel = escHtml(t.status);
-        if (isDone) {
-          stClass = 'tag-st-bajarildi';
-        } else if (t.status === 'Jarayonda') {
-          stClass = 'tag-st-jarayonda';
-        } else if (isCancelled) {
-          stClass = 'tag-st-cancelled';
-          stLabel = '<i class="fi fi-rr-ban"></i> Bekor qilingan';
-        } else if (showConfirmBox) {
-          stClass = 'tag-st-confirm';
-          stLabel = '<i class="fi fi-rr-bell"></i> Tasdiqlash kutilmoqda';
-        } else if (isWaitingAssignee) {
-          stClass = 'tag-st-pending';
-          stLabel = '<i class="fi fi-rr-clock"></i> Tasdiqlashda';
-        }
+        let stClass = 'tag-st-yangi', stLabel = escHtml(t.status);
+        if (isDone) stClass = 'tag-st-bajarildi';
+        else if (t.status === 'Jarayonda') stClass = 'tag-st-jarayonda';
+        else if (isCancelled) { stClass = 'tag-st-cancelled'; stLabel = '<i class="fi fi-rr-ban"></i> Bekor qilingan'; }
+        else if (showConfirmBox) { stClass = 'tag-st-confirm'; stLabel = '<i class="fi fi-rr-bell"></i> Tasdiqlash kutilmoqda'; }
+        else if (isWaitingAssignee) { stClass = 'tag-st-pending'; stLabel = '<i class="fi fi-rr-clock"></i> Tasdiqlashda'; }
 
         let cardExtra = '';
         if (isCancelled) cardExtra = 'is-cancelled';
         else if (showConfirmBox) cardExtra = 'is-pending-confirm';
         else if (isWaitingAssignee) cardExtra = 'is-waiting-confirm';
-        else {
-          cardExtra = (t.priority ? 'is-priority ' : '') +
-            (t.status === 'Jarayonda' ? 'is-inprogress ' : '') +
-            (isDone ? 'is-done' : '');
-        }
+        else cardExtra = (t.priority ? 'is-priority ' : '') + (t.status === 'Jarayonda' ? 'is-inprogress ' : '') + (isDone ? 'is-done' : '');
 
         const isMyTask = Boolean(myPos && normStr(t.position) === myPos);
-        const canChange = !isCancelled && !isArchiveTab && !showConfirmBox && (
-          state.isAdmin || (isMyTask && !isDone)
-        );
-        const editable = canEditTask(t);
-        const cancellable = canCancelTask(t);
-        const timeLeft = editable ? getEditTimeLeftLabel(t) : '';
+        const canChange = !isCancelled && !isArchiveTab && !showConfirmBox && (state.isAdmin || (isMyTask && !isDone));
+        const editable = canEditTask(t), cancellable = canCancelTask(t), timeLeft = editable ? getEditTimeLeftLabel(t) : '';
         const confirmDateVal = dmyToIso(t.proposedDoneDate) || dmyToIso(t.deadline) || dmyToIso(t.startDate) || getTodayIso();
+        const confirmHoursVal = normHoursInput(t.hours);
+        const isHoursMissing = !confirmHoursVal;
 
         return `
           <div class="task-card ${cardExtra}">
@@ -1398,6 +1446,10 @@
                   <label for="admDoneDate-${idx}"><i class="fi fi-rr-calendar"></i> Bajarilgan sana:</label>
                   <input id="admDoneDate-${idx}" type="date" class="input confirm-date-input" value="${confirmDateVal}" />
                 </div>
+                <div class="confirm-date-row ${isHoursMissing ? 'is-missing-hours' : ''}" id="admHoursRow-${idx}">
+                  <label for="admDoneHours-${idx}"><i class="fi fi-rr-clock"></i> Bajarishga ketgan vaqt:</label>
+                  <input id="admDoneHours-${idx}" type="number" step="0.5" min="0" class="input confirm-hours-input ${isHoursMissing ? 'input-required-empty' : ''}" value="${escHtml(confirmHoursVal)}" placeholder="soat..." oninput="onConfirmHoursInput(${idx}, this)" />
+                </div>
                 <div class="btn-row">
                   <button type="button" class="btn btn-success btn-sm" onclick="confirmTaskCompletionByIdx(${idx}, 'APPROVE')"><i class="fi fi-rr-check"></i> Tasdiqlash</button>
                   <button type="button" class="btn btn-danger btn-sm" onclick="confirmTaskCompletionByIdx(${idx}, 'REJECT')"><i class="fi fi-rr-cross-small"></i> Rad etish</button>
@@ -1428,13 +1480,9 @@
       renderCurrentTab();
       showToast('Arxivga o‘tkazildi');
       apiPost({
-        action: 'ARCHIVE_TASK',
-        chatId: CHAT_ID,
-        sheetOrigin: t.sheetOrigin || 'Tasks',
-        rowIndex: t.rowIndex,
-        position: t.position,
-        task: t.task,
-        archived: true
+        action: 'ARCHIVE_TASK', chatId: CHAT_ID,
+        sheetOrigin: t.sheetOrigin || 'Tasks', rowIndex: t.rowIndex,
+        position: t.position, task: t.task, archived: true
       }).catch(() => {});
     }
 
@@ -1447,14 +1495,28 @@
       renderCurrentTab();
       showToast('Arxivdan chiqarildi');
       apiPost({
-        action: 'ARCHIVE_TASK',
-        chatId: CHAT_ID,
-        sheetOrigin: t.sheetOrigin || 'Tasks',
-        rowIndex: t.rowIndex,
-        position: t.position,
-        task: t.task,
-        archived: false
+        action: 'ARCHIVE_TASK', chatId: CHAT_ID,
+        sheetOrigin: t.sheetOrigin || 'Tasks', rowIndex: t.rowIndex,
+        position: t.position, task: t.task, archived: false
       }).catch(() => {});
+    }
+
+    function onConfirmHoursInput(idx, el) {
+      const t = currentRenderedTasks[idx];
+      const hasExisting = Boolean(t && !isNaN(parsePositiveHours(t.hours)));
+      const raw = String(el.value || '').trim();
+      const bad = (!hasExisting && isNaN(parsePositiveHours(raw))) || (raw !== '' && isNaN(parsePositiveHours(raw)));
+      el.classList.toggle('input-required-empty', bad);
+      const row = document.getElementById('admHoursRow-' + idx);
+      if (row) row.classList.toggle('is-missing-hours', bad);
+    }
+
+    function onDoneModalHoursInput(el) {
+      const t = currentRenderedTasks[pendingDoneTaskIdx];
+      const hasExisting = Boolean(t && !isNaN(parsePositiveHours(t.hours)));
+      const raw = String(el.value || '').trim();
+      const bad = (!hasExisting && isNaN(parsePositiveHours(raw))) || (raw !== '' && isNaN(parsePositiveHours(raw)));
+      el.classList.toggle('input-required-empty', bad);
     }
 
     function openDoneDateModal(idx) {
@@ -1467,8 +1529,24 @@
       document.getElementById('doneModalTaskText').innerText = t.task || '';
       const defaultDoneIso = dmyToIso(t.proposedDoneDate) || dmyToIso(t.deadline) || dmyToIso(t.startDate) || getTodayIso();
       document.getElementById('doneDateInput').value = defaultDoneIso;
+
+      const hoursWrap = document.getElementById('doneHoursField');
+      const hoursInp = document.getElementById('doneHoursInput');
+      if (hoursWrap && hoursInp) {
+        if (state.isAdmin) {
+          hoursWrap.style.display = 'block';
+          const hVal = normHoursInput(t.hours);
+          hoursInp.value = hVal;
+          hoursInp.classList.toggle('input-required-empty', !hVal);
+        } else {
+          hoursWrap.style.display = 'none';
+          hoursInp.value = '';
+          hoursInp.classList.remove('input-required-empty');
+        }
+      }
+
       document.getElementById('doneModalHint').innerText = state.isAdmin
-        ? 'Tanlangan sana Tasks jadvalidagi Done date ustuniga yoziladi va vazifa Arxivga o‘tadi.'
+        ? 'Tanlangan sana va soat Tasks jadvaliga yoziladi va vazifa Arxivga o‘tadi.'
         : 'Bajarilgan sanani tasdiqlang yoki o‘zgartiring — so‘rov Adminga yuboriladi.';
       document.getElementById('btnDoneDateSubmit').innerHTML = state.isAdmin
         ? '<i class="fi fi-rr-check"></i> Bajarildi'
@@ -1483,27 +1561,42 @@
 
     async function submitDoneDateModal() {
       const idx = pendingDoneTaskIdx;
+      const t = currentRenderedTasks[idx];
       const doneDateIso = document.getElementById('doneDateInput').value.trim();
       if (!doneDateIso) { showToast('Bajarilgan sanani tanlang!'); return; }
+
+      let hoursToSend = '';
+      if (state.isAdmin) {
+        const hoursInp = document.getElementById('doneHoursInput');
+        const rawH = hoursInp ? hoursInp.value.trim() : '';
+        const existingH = t ? parsePositiveHours(t.hours) : NaN;
+        if (!rawH && isNaN(existingH)) {
+          if (hoursInp) { hoursInp.classList.add('input-required-empty'); hoursInp.focus(); }
+          showToast('Bajarishga ketgan vaqtni (soat) kiriting!');
+          return;
+        }
+        if (rawH && isNaN(parsePositiveHours(rawH))) {
+          if (hoursInp) { hoursInp.classList.add('input-required-empty'); hoursInp.focus(); }
+          showToast('Soat 0 dan katta son bo‘lishi kerak!');
+          return;
+        }
+        hoursToSend = rawH ? String(parsePositiveHours(rawH)) : String(existingH);
+      }
+
       closeDoneDateModal();
-      await changeTaskStatusByIdx(idx, 'Bajarildi', doneDateIso);
+      await changeTaskStatusByIdx(idx, 'Bajarildi', doneDateIso, hoursToSend);
     }
 
     const statusFlushTimers = {};
 
-    async function changeTaskStatusByIdx(idx, newStatus, doneDateIso) {
+    async function changeTaskStatusByIdx(idx, newStatus, doneDateIso, hoursVal) {
       const t = currentRenderedTasks[idx];
       if (!t || t.status === newStatus || t.status === 'Bekor qilingan') return;
 
       const prev = {
-        status: t.status,
-        origin: t.sheetOrigin,
-        rowIndex: t.rowIndex,
-        startDate: t.startDate,
-        completedAt: t.completedAt,
-        completedAtMs: t.completedAtMs,
-        proposedDoneDate: t.proposedDoneDate,
-        isArchived: t.isArchived
+        status: t.status, origin: t.sheetOrigin, rowIndex: t.rowIndex, startDate: t.startDate,
+        hours: t.hours, completedAt: t.completedAt, completedAtMs: t.completedAtMs,
+        proposedDoneDate: t.proposedDoneDate, isArchived: t.isArchived
       };
 
       const doneDisp = doneDateIso ? isoToDmy(doneDateIso) : isoToDmy(getTodayIso());
@@ -1512,21 +1605,13 @@
       t.status = optimisticStatus;
       if (!t.startDate) t.startDate = optimisticStatus === 'Jarayonda' ? isoToDmy(getTodayIso()) : doneDisp;
       t.sheetOrigin = 'Tasks';
+      if (hoursVal) t.hours = hoursVal;
       if (optimisticStatus === 'Tasdiqlashda') {
-        t.proposedDoneDate = doneDisp;
-        t.completedAt = '';
-        t.completedAtMs = 0;
-        t.isArchived = false;
+        t.proposedDoneDate = doneDisp; t.completedAt = ''; t.completedAtMs = 0; t.isArchived = false;
       } else if (optimisticStatus === 'Bajarildi') {
-        t.proposedDoneDate = '';
-        t.completedAt = doneDisp;
-        t.completedAtMs = Date.now();
-        t.isArchived = Boolean(state.isAdmin);
+        t.proposedDoneDate = ''; t.completedAt = doneDisp; t.completedAtMs = Date.now(); t.isArchived = Boolean(state.isAdmin);
       } else {
-        t.proposedDoneDate = '';
-        t.completedAt = '';
-        t.completedAtMs = 0;
-        t.isArchived = false;
+        t.proposedDoneDate = ''; t.completedAt = ''; t.completedAtMs = 0; t.isArchived = false;
       }
 
       refreshTabCounts();
@@ -1534,14 +1619,11 @@
 
       try {
         const res = await apiPost({
-          action: 'UPDATE_TASK_STATUS',
-          chatId: CHAT_ID,
-          sheetOrigin: prev.origin || 'Plan',
-          rowIndex: prev.rowIndex,
-          position: t.position,
-          task: t.task,
-          status: newStatus,
-          doneDate: newStatus === 'Bajarildi' ? (doneDateIso || getTodayIso()) : ''
+          action: 'UPDATE_TASK_STATUS', chatId: CHAT_ID,
+          sheetOrigin: prev.origin || 'Plan', rowIndex: prev.rowIndex,
+          position: t.position, task: t.task, status: newStatus,
+          doneDate: newStatus === 'Bajarildi' ? (doneDateIso || getTodayIso()) : '',
+          hours: newStatus === 'Bajarildi' ? (hoursVal || '') : ''
         });
         if (!res.ok) throw new Error(res.error || 'Yangilab bo‘lmadi');
 
@@ -1549,6 +1631,7 @@
         t.sheetOrigin = res.sheetOrigin || 'Tasks';
         if (res.rowIndex) t.rowIndex = res.rowIndex;
         if (res.startDate) t.startDate = res.startDate;
+        if (res.hours) t.hours = res.hours;
         t.proposedDoneDate = res.proposedDoneDate || '';
         t.completedAt = res.completedAt || '';
         t.completedAtMs = res.completedAtMs || 0;
@@ -1566,28 +1649,16 @@
           }, 10500);
         }
 
-        if (t.status === 'Tasdiqlashda') {
-          showToast('Tasdiqlash uchun Adminga yuborildi');
-        } else if (t.status === 'Bajarildi') {
-          showToast(state.isAdmin ? 'Bajarildi! Arxivga o‘tkazildi' : 'Holat: Bajarildi');
-        } else {
-          showToast('Vazifa Jarayonda holatiga o‘tdi');
-        }
+        if (t.status === 'Tasdiqlashda') showToast('Tasdiqlash uchun Adminga yuborildi');
+        else if (t.status === 'Bajarildi') showToast(state.isAdmin ? 'Bajarildi! Arxivga o‘tkazildi' : 'Holat: Bajarildi');
+        else showToast('Vazifa Jarayonda holatiga o‘tdi');
 
-        if (prev.origin === 'Plan') {
-          loadAppData(true);
-        }
+        if (prev.origin === 'Plan') loadAppData(true);
       } catch (err) {
-        t.status = prev.status;
-        t.sheetOrigin = prev.origin;
-        t.rowIndex = prev.rowIndex;
-        t.startDate = prev.startDate;
-        t.completedAt = prev.completedAt;
-        t.completedAtMs = prev.completedAtMs;
-        t.proposedDoneDate = prev.proposedDoneDate;
-        t.isArchived = prev.isArchived;
-        refreshTabCounts();
-        renderCurrentTab();
+        t.status = prev.status; t.sheetOrigin = prev.origin; t.rowIndex = prev.rowIndex;
+        t.startDate = prev.startDate; t.hours = prev.hours; t.completedAt = prev.completedAt;
+        t.completedAtMs = prev.completedAtMs; t.proposedDoneDate = prev.proposedDoneDate; t.isArchived = prev.isArchived;
+        refreshTabCounts(); renderCurrentTab();
         showToast('Xatolik: ' + err.message);
       }
     }
@@ -1597,51 +1668,64 @@
       if (!t || !canConfirmTask(t)) return;
 
       const dateInputEl = document.getElementById('admDoneDate-' + idx);
+      const hoursInputEl = document.getElementById('admDoneHours-' + idx);
+      const hoursRowEl = document.getElementById('admHoursRow-' + idx);
       const chosenDateIso = dateInputEl ? dateInputEl.value.trim() : '';
-      if (decision === 'APPROVE' && !chosenDateIso) {
-        showToast('Bajarilgan sanani tanlang!');
-        return;
+
+      let chosenHoursStr = '';
+      if (decision === 'APPROVE') {
+        if (!chosenDateIso) { showToast('Bajarilgan sanani tanlang!'); return; }
+
+        const rawH = hoursInputEl ? hoursInputEl.value.trim() : '';
+        const existingH = parsePositiveHours(t.hours);
+
+        if (!rawH && isNaN(existingH)) {
+          if (hoursInputEl) { hoursInputEl.classList.add('input-required-empty'); hoursInputEl.focus(); }
+          if (hoursRowEl) hoursRowEl.classList.add('is-missing-hours');
+          showToast('Bajarishga ketgan vaqtni (soat) kiriting!');
+          return;
+        }
+        if (rawH && isNaN(parsePositiveHours(rawH))) {
+          if (hoursInputEl) { hoursInputEl.classList.add('input-required-empty'); hoursInputEl.focus(); }
+          if (hoursRowEl) hoursRowEl.classList.add('is-missing-hours');
+          showToast('Soat 0 dan katta son bo‘lishi kerak!');
+          return;
+        }
+        chosenHoursStr = rawH ? String(parsePositiveHours(rawH)) : String(existingH);
       }
 
       const prev = {
-        status: t.status,
-        completedAt: t.completedAt,
-        completedAtMs: t.completedAtMs,
-        proposedDoneDate: t.proposedDoneDate,
-        isArchived: t.isArchived
+        status: t.status, hours: t.hours, completedAt: t.completedAt,
+        completedAtMs: t.completedAtMs, proposedDoneDate: t.proposedDoneDate, isArchived: t.isArchived
       };
 
       if (decision === 'APPROVE') {
         t.status = 'Bajarildi';
+        if (chosenHoursStr) t.hours = chosenHoursStr;
         t.completedAt = isoToDmy(chosenDateIso);
         t.completedAtMs = Date.now();
         t.proposedDoneDate = '';
         t.isArchived = true;
       } else {
         t.status = 'Jarayonda';
-        t.completedAt = '';
-        t.completedAtMs = 0;
-        t.proposedDoneDate = '';
-        t.isArchived = false;
+        t.completedAt = ''; t.completedAtMs = 0; t.proposedDoneDate = ''; t.isArchived = false;
       }
       refreshTabCounts();
       renderCurrentTab();
 
       try {
         const res = await apiPost({
-          action: 'CONFIRM_TASK_COMPLETION',
-          chatId: CHAT_ID,
-          sheetOrigin: t.sheetOrigin || 'Tasks',
-          rowIndex: t.rowIndex,
-          position: t.position,
-          task: t.task,
-          decision: decision,
-          doneDate: decision === 'APPROVE' ? chosenDateIso : ''
+          action: 'CONFIRM_TASK_COMPLETION', chatId: CHAT_ID,
+          sheetOrigin: t.sheetOrigin || 'Tasks', rowIndex: t.rowIndex,
+          position: t.position, task: t.task, decision: decision,
+          doneDate: decision === 'APPROVE' ? chosenDateIso : '',
+          hours: decision === 'APPROVE' ? chosenHoursStr : ''
         });
         if (!res.ok) throw new Error(res.error || 'Amal bajarilmadi');
 
         t.status = res.status || t.status;
         if (res.rowIndex) t.rowIndex = res.rowIndex;
+        if (res.hours) t.hours = res.hours;
         t.sheetOrigin = res.sheetOrigin || 'Tasks';
         t.completedAt = res.completedAt || '';
         t.completedAtMs = res.completedAtMs || 0;
@@ -1651,13 +1735,9 @@
         renderCurrentTab();
         showToast(decision === 'APPROVE' ? 'Tasdiqlandi va Arxivga o‘tkazildi!' : 'Rad etildi (Jarayonda holatiga qaytdi)');
       } catch (err) {
-        t.status = prev.status;
-        t.completedAt = prev.completedAt;
-        t.completedAtMs = prev.completedAtMs;
-        t.proposedDoneDate = prev.proposedDoneDate;
-        t.isArchived = prev.isArchived;
-        refreshTabCounts();
-        renderCurrentTab();
+        t.status = prev.status; t.hours = prev.hours; t.completedAt = prev.completedAt;
+        t.completedAtMs = prev.completedAtMs; t.proposedDoneDate = prev.proposedDoneDate; t.isArchived = prev.isArchived;
+        refreshTabCounts(); renderCurrentTab();
         showToast('Xatolik: ' + err.message);
       }
     }
@@ -1866,12 +1946,9 @@
         showToast('Bekor qilinmoqda...');
         try {
           const res = await apiPost({
-            action: 'CANCEL_TASK',
-            chatId: CHAT_ID,
-            sheetOrigin: t.sheetOrigin || 'Plan',
-            rowIndex: t.rowIndex,
-            position: t.position,
-            task: t.task
+            action: 'CANCEL_TASK', chatId: CHAT_ID,
+            sheetOrigin: t.sheetOrigin || 'Plan', rowIndex: t.rowIndex,
+            position: t.position, task: t.task
           });
           if (!res.ok) throw new Error(res.error || 'Bekor qilib bo‘lmadi');
           t.status = 'Bekor qilingan';
@@ -1977,7 +2054,7 @@
       syncDateInputVisual(mStartEl);
       syncDateInputVisual(mDeadEl);
 
-      document.getElementById('mHours').value = t.hours || '';
+      document.getElementById('mHours').value = normHoursInput(t.hours) || '';
       document.getElementById('mPriority').checked = Boolean(t.priority);
       updateModalPrioLabel(Boolean(t.priority));
       document.getElementById('taskModal').classList.add('open');
@@ -2005,17 +2082,13 @@
       try {
         const payload = isEdit
           ? {
-              action: 'EDIT_TASK',
-              chatId: CHAT_ID,
-              sheetOrigin: editingTask.sheetOrigin,
-              rowIndex: editingTask.rowIndex,
-              origPosition: editingTask.origPosition,
-              origTask: editingTask.origTask,
+              action: 'EDIT_TASK', chatId: CHAT_ID,
+              sheetOrigin: editingTask.sheetOrigin, rowIndex: editingTask.rowIndex,
+              origPosition: editingTask.origPosition, origTask: editingTask.origTask,
               position, task, startDate, deadline, hours, priority
             }
           : {
-              action: 'CREATE_TASK',
-              chatId: CHAT_ID,
+              action: 'CREATE_TASK', chatId: CHAT_ID,
               position, task, startDate, deadline, hours, priority
             };
         const res = await apiPost(payload);
